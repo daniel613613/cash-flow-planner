@@ -1,0 +1,28 @@
+{
+  "name": "cashflow-planner",
+  "version": "1.1.0",
+  "description": "Cash Flow Allocation Planner",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win portable",
+    "build:linux": "electron-builder --linux AppImage"
+  },
+  "repository": "https://github.com/daniel613613/cash-flow-planner",
+  "build": {
+    "appId": "com.cashflow.planner",
+    "productName": "Cash Flow Planner",
+    "win": {
+      "target": "portable",
+      "icon": "icon.png"
+    },
+    "files": ["index.html", "main.js", "icon.png"],
+    "portable": {
+      "artifactName": "CashFlowPlanner.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.0"
+  }
+}
