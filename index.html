@@ -51,11 +51,11 @@
     font-variant-numeric: tabular-nums;
     font-size: 14px;
   }
-  .inner { max-width: 1120px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }
-  .page { max-width: 1120px; margin: 0 auto; padding: 1rem max(16px, env(safe-area-inset-right, 0px)) 0; box-sizing: border-box; }
+  .inner { max-width: var(--page-w, 1120px); margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }
+  .page { max-width: var(--page-w, 1120px); margin: 0 auto; padding: 1rem max(16px, env(safe-area-inset-right, 0px)) 0; box-sizing: border-box; }
   .app-header {
     padding: 1.1rem 0 1.2rem; margin: 0;
-    background: linear-gradient(135deg, var(--accent) 0%, var(--purple) 100%);
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2, var(--purple)) 100%);
     color: #fff;
   }
   .hdr-right { display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem; flex-shrink: 0; }
@@ -117,7 +117,7 @@
   input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,91,219,0.12); background: var(--surface); }
   label { font-size: 0.75rem; font-weight: 600; color: var(--fg-dim); text-transform: uppercase; letter-spacing: 0.04em; display: block; margin-bottom: 3px; }
   .btn { font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; padding: 0.55rem 1.2rem; border: none; border-radius: 8px; cursor: pointer; white-space: nowrap; }
-  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--purple)); color: #fff; box-shadow: 0 2px 6px rgba(59,91,219,0.3); transition: all 0.15s ease; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2, var(--purple))); color: #fff; box-shadow: 0 2px 6px rgba(59,91,219,0.3); transition: all 0.15s ease; }
   .btn-primary:hover { filter: brightness(1.1); box-shadow: 0 4px 12px rgba(59,91,219,0.35); transform: translateY(-1px); }
   .btn-primary:active { transform: translateY(1px); box-shadow: 0 0 2px rgba(59,91,219,0.2); }
   .btn-outline:active, .btn-danger:active { transform: translateY(1px); }
@@ -131,7 +131,7 @@
   .toggle input { opacity: 0; width: 0; height: 0; }
   .toggle .slider { position: absolute; cursor: pointer; inset: 0; background: var(--border); border-radius: 17px; transition: 0.2s; }
   .toggle .slider:before { content: ''; position: absolute; height: 11px; width: 11px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
-  .toggle input:checked + .slider { background: var(--purple); }
+  .toggle input:checked + .slider { background: var(--accent2, var(--purple)); }
   .toggle input:checked + .slider:before { transform: translateX(13px); }
   .progress-bar { height: 4px; border-radius: 2px; background: var(--border); margin-top: 0.5rem; overflow: hidden; }
   .progress-fill { height: 100%; border-radius: 2px; transition: width 0.3s ease; }
@@ -232,6 +232,12 @@
   .card:hover{transform:translateY(-1px)}
   .card-name span{white-space:nowrap}
   .tab{padding:0.55rem 1.05rem;font-size:0.85rem}
+  .swatch{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;margin-left:6px;flex-shrink:0}
+  .swatch.on{border-color:var(--fg);box-shadow:0 0 0 2px var(--surface) inset}
+  .compact .card{padding:0.5rem 0.75rem!important}
+  .compact .card-list,.compact #summary-content{gap:0.5rem}
+  .compact .avatar{width:30px;height:30px;font-size:0.8rem;margin-right:0.6rem}
+  .set-input{max-width:170px}
   /* ===== Centering ===== */
   .app-header .inner{position:relative;text-align:center}
   .app-header .inner>div{justify-content:center!important}
@@ -260,8 +266,8 @@
   <div class="inner">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem">
     <div>
-      <h1>Cash Flow <span>Planner</span></h1>
-      <p class="subtitle">Add your accounts, income and expenses, then allocate where each pound goes.</p>
+      <h1 id="app-title">Cash Flow <span>Planner</span></h1>
+      <p class="subtitle" id="app-subtitle">Add your accounts, income and expenses, then allocate where each pound goes.</p>
     </div>
     <div class="hdr-right">
       <span class="hdr-bsd">בס״ד</span>
@@ -420,6 +426,7 @@ let editingIncome=null, editingExpense=null, editingAlloc=null, editingTransfer=
 let sortAccounts='added', sortMaaser='added', sortIncome='added', sortExpenses='added', sortTransfers='added', sortAlloc='added', sortSummary='added';
 const $=id=>document.getElementById(id);
 function showModal(msg,onOk,showCancel){
+  if(showCancel&&onOk&&/^Delete /.test(msg)&&_settings&&_settings.confirmDelete===false){onOk();return}
   const ov=document.createElement('div');ov.className='modal-overlay';
   ov.innerHTML=`<div class="modal-box"><p>${msg}</p><div class="modal-btns">${showCancel?'<button class="btn btn-outline btn-sm" id="modal-no">Cancel</button>':''}<button class="btn btn-primary btn-sm" id="modal-ok">OK</button></div></div>`;
   document.body.appendChild(ov);
@@ -546,35 +553,80 @@ function load(){
   }catch(e){}
 }
 
-let _settings={currency:'£',darkMode:'auto',sepThousands:true,showBadges:true,confirmDelete:true,dateFormat:'ordinal',defaultFreq:'monthly'};
+const DEFAULT_SETTINGS={currency:'£',darkMode:'auto',sepThousands:true,showBadges:true,confirmDelete:true,dateFormat:'ordinal',defaultFreq:'monthly',
+  accent:'blue',textSize:'normal',pageWidth:'standard',density:'comfortable',showPence:true,showKpi:true,appName:'',showSubtitle:true,showDate:true,startTab:'accounts',defaultSort:'added'};
+let _settings=Object.assign({},DEFAULT_SETTINGS);
 let _categories=['Car','Credit Cards','Food & Consumables','Loans','Savings','Subscriptions','Utilities','Other'];
+const ACCENTS={blue:null,purple:['#7048e8','#c2255c'],green:['#2b8a3e','#0c8599'],teal:['#0c8599','#3b5bdb'],orange:['#e8590c','#f08c00'],red:['#c92a2a','#d6336c']};
+function applyAppearance(st){
+  st=st||_settings;const root=document.documentElement;
+  const a=ACCENTS[st.accent];
+  if(a){root.style.setProperty('--accent',a[0]);root.style.setProperty('--accent2',a[1]);root.style.setProperty('--accent-light','color-mix(in srgb, '+a[0]+' 14%, var(--surface))')}
+  else{['--accent','--accent2','--accent-light'].forEach(k=>root.style.removeProperty(k))}
+  root.style.fontSize={small:'14px',large:'17px'}[st.textSize]||'';
+  const w={wide:'1400px',full:'none'}[st.pageWidth];
+  if(w)root.style.setProperty('--page-w',w);else root.style.removeProperty('--page-w');
+  document.body.classList.toggle('compact',st.density==='compact');
+  const k=document.getElementById('kpi-strip');if(k)k.style.display=st.showKpi===false?'none':'';
+  const sub=document.getElementById('app-subtitle');if(sub)sub.style.display=st.showSubtitle===false?'none':'';
+  const hd=document.getElementById('hdr-date');if(hd)hd.style.display=st.showDate===false?'none':'';
+  const h=document.getElementById('app-title');
+  if(h){const n=(st.appName||'').trim();if(n){h.textContent=n;document.title=n}else{h.innerHTML='Cash Flow <span>Planner</span>';document.title='Cash Flow Planner'}}
+}
+function applyDefaultFreq(){['inc-freq','exp-freq'].forEach(id=>{const e=document.getElementById(id);if(e&&_settings.defaultFreq)e.value=_settings.defaultFreq})}
+function applyDefaultSort(){const v=_settings.defaultSort||'added';sortAccounts=sortMaaser=sortIncome=sortExpenses=sortTransfers=sortAlloc=sortSummary=v}
 function sRow(label,desc,inp){return `<div style="margin-bottom:0.9rem"><div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem"><div style="flex:1"><div style="font-size:0.85rem;font-weight:600">${label}</div>${desc?'<div style="font-size:0.72rem;color:var(--fg-dim);margin-top:1px">'+desc+'</div>':''}</div>${inp}</div></div>`;}
+function pickAccent(k){
+  window._pickedAccent=k;
+  document.querySelectorAll('#settings-modal .swatch').forEach(b=>b.classList.toggle('on',b.dataset.accent===k));
+  applyAppearance(Object.assign({},_settings,{accent:k}));
+}
 function openSettings(){
-  const s=_settings;
-  const cur=s.currency||'£';const dm=s.darkMode||'auto';
-  const sep=s.sepThousands!==false;const badges=s.showBadges!==false;
-  const conf=s.confirmDelete!==false;const df=s.dateFormat||'ordinal';
-  const dfreq=s.defaultFreq||'monthly';const mr=s.maaserRate!=null?s.maaserRate:maaserRate;
+  const s=Object.assign({},DEFAULT_SETTINGS,_settings);
+  window._pickedAccent=null;
   const gear=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
   const tog=(id,chk)=>`<label class="toggle"><input type="checkbox" id="${id}"${chk?' checked':''}><span class="slider"></span></label>`;
+  const sel=(id,val,opts,w)=>`<select id="${id}" style="max-width:${w||140}px">${opts.map(o=>`<option value="${o[0]}"${val===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>`;
   const sep2=`<div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--fg-dim);margin:1rem 0 0.5rem;padding-bottom:0.3rem;border-bottom:1px solid var(--border)">`;
+  const swatches=Object.keys(ACCENTS).map(k=>`<button type="button" class="swatch${s.accent===k?' on':''}" data-accent="${k}" title="${k}" style="background:${ACCENTS[k]?ACCENTS[k][0]:'#3b5bdb'}" onclick="pickAccent('${k}')"></button>`).join('');
+  const mr=maaserRate;
   const html=`<div class="modal-overlay" id="settings-modal" onclick="if(event.target.id==='settings-modal')closeSettings()">
-    <div class="modal-box" style="max-width:400px;max-height:88vh;overflow-y:auto">
+    <div class="modal-box" style="max-width:460px;max-height:88vh;overflow-y:auto">
       <h2 style="margin:0 0 1.1rem;font-family:var(--font-display);font-size:1.1rem;display:flex;align-items:center;gap:0.5rem">${gear} Settings</h2>
-      ${sep2}Display</div>
-      ${sRow('Currency','',`<select id="set-currency" style="max-width:130px"><option value="£"${cur==='£'?' selected':''}>£ Pound</option><option value="$"${cur==='$'?' selected':''}>$ Dollar</option><option value="€"${cur==='€'?' selected':''}>€ Euro</option><option value="₪"${cur==='₪'?' selected':''}>₪ Shekel</option></select>`)}
-      ${sRow('Appearance','',`<select id="set-theme" style="max-width:140px"><option value="auto"${dm==='auto'?' selected':''}>Auto</option><option value="light"${dm==='light'?' selected':''}>Light</option><option value="dark"${dm==='dark'?' selected':''}>Dark</option></select>`)}
-      ${sRow('Date Format','How days are displayed',`<select id="set-datefmt" style="max-width:120px"><option value="ordinal"${df==='ordinal'?' selected':''}>1st, 2nd…</option><option value="numeric"${df==='numeric'?' selected':''}>1, 2, 3…</option></select>`)}
-      ${sRow('Thousand separators','e.g. £1,234',tog('set-sep',sep))}
-      ${sRow('Frequency badges','Colour badges on each card',tog('set-badges',badges))}
+      ${sep2}Look &amp; feel</div>
+      ${sRow('Appearance','',sel('set-theme',s.darkMode,[['auto','Auto'],['light','Light'],['dark','Dark']]))}
+      ${sRow('Accent colour','Buttons, header and highlights',`<div style="display:flex;align-items:center">${swatches}</div>`)}
+      ${sRow('Text size','',sel('set-textsize',s.textSize,[['small','Small'],['normal','Normal'],['large','Large']],120))}
+      ${sRow('Page width','How wide the app is on a big screen',sel('set-pagewidth',s.pageWidth,[['standard','Standard'],['wide','Wide'],['full','Full width']],120))}
+      ${sRow('Card size','Compact fits more on screen',sel('set-density',s.density,[['comfortable','Comfortable'],['compact','Compact']],130))}
+      ${sRow('Frequency badges','Colour badges on each card',tog('set-badges',s.showBadges!==false))}
+      ${sep2}Header</div>
+      ${sRow('App name','Leave empty for the default',`<input id="set-appname" class="set-input" maxlength="40" placeholder="Cash Flow Planner" value="${esc(s.appName||'')}">`)}
+      ${sRow('Show subtitle','',tog('set-subtitle',s.showSubtitle!==false))}
+      ${sRow("Show today's date",'',tog('set-showdate',s.showDate!==false))}
+      ${sRow('Show totals strip','The four boxes at the top',tog('set-kpi',s.showKpi!==false))}
+      ${sep2}Numbers &amp; dates</div>
+      ${sRow('Currency','',sel('set-currency',s.currency,[['£','£ Pound'],['$','$ Dollar'],['€','€ Euro'],['₪','₪ Shekel'],['¥','¥ Yen'],['CHF ','CHF Franc'],['₹','₹ Rupee']],130))}
+      ${sRow('Show pence','£1,234.50 or £1,235',tog('set-pence',s.showPence!==false))}
+      ${sRow('Thousand separators','e.g. £1,234',tog('set-sep',s.sepThousands!==false))}
+      ${sRow('Date format','How days are displayed',sel('set-datefmt',s.dateFormat,[['ordinal','1st, 2nd…'],['numeric','1, 2, 3…']],120))}
       ${sep2}Ma'aser</div>
       ${sRow("Ma'aser on by default","New income starts with Ma'aser",tog('set-maaser-default',maaserDefault))}
+      ${sRow('Default Ma\'aser %','For new income (existing keeps its own)',`<input id="set-mrate" type="number" min="0" max="100" step="0.1" value="${mr}" style="max-width:90px">`)}
       ${sep2}Expense Categories</div>
       <div id="set-cats-list" style="margin-bottom:0.5rem">${_categories.map((c,i)=>`<div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.3rem"><span style="flex:1;font-size:0.85rem">${esc(c)}</span><button class="btn btn-sm btn-danger" onclick="settingRemoveCat(${i})">✕</button></div>`).join('')}</div>
       <div style="display:flex;gap:0.4rem;margin-bottom:0.5rem"><input id="set-newcat" placeholder="New category…" style="font-size:0.82rem"><button class="btn btn-primary btn-sm" onclick="settingAddCat()">+ Add</button></div>
       ${sep2}Behaviour</div>
-      ${sRow('Default frequency','Pre-selected when adding items',`<select id="set-deffreq" style="max-width:110px"><option value="monthly"${dfreq==='monthly'?' selected':''}>Monthly</option><option value="weekly"${dfreq==='weekly'?' selected':''}>Weekly</option><option value="one-off"${dfreq==='one-off'?' selected':''}>One-off</option></select>`)}
-      ${sRow('Confirm before delete','Ask before removing items',tog('set-confirm',conf))}
+      ${sRow('Open on tab','Which tab shows first',sel('set-starttab',s.startTab,[['accounts','Accounts'],['maaser',"Ma'aser"],['income','Income'],['expenses','Expenses'],['transfers','Transfers'],['allocate','Allocate'],['summary','Summary']],130))}
+      ${sRow('Default frequency','Pre-selected when adding items',sel('set-deffreq',s.defaultFreq,[['monthly','Monthly'],['weekly','Weekly'],['one-off','One-off'],['recurring','Recurring ↺']],130))}
+      ${sRow('Default sort','How lists are ordered',sel('set-defsort',s.defaultSort,[['added','Recent'],['alpha','A–Z'],['amount','Amount']],120))}
+      ${sRow('Confirm before delete','Ask before removing items',tog('set-confirm',s.confirmDelete!==false))}
+      ${sep2}Data</div>
+      <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.3rem">
+        <button class="btn btn-outline btn-sm" onclick="exportData()">⬇ Export backup</button>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('import-file').click()">⬆ Import backup</button>
+        <button class="btn btn-outline btn-sm" onclick="resetSettings()">↺ Reset settings</button>
+      </div>
       <div class="modal-btns" style="margin-top:1.1rem">
         <button class="btn btn-outline" onclick="closeSettings()">Cancel</button>
         <button class="btn btn-primary" onclick="saveSettings()">Save</button>
@@ -583,28 +635,54 @@ function openSettings(){
   </div>`;
   document.body.insertAdjacentHTML('beforeend',html);
 }
-function closeSettings(){const m=document.getElementById('settings-modal');if(m)m.remove();}
+function closeSettings(){const m=document.getElementById('settings-modal');if(m)m.remove();applyAppearance()}
 function saveSettings(){
-  const cur=document.getElementById('set-currency').value;
-  const dm=document.getElementById('set-theme').value;
-  const md=document.getElementById('set-maaser-default').checked;
-  _settings.currency=cur; _settings.darkMode=dm;
-  _settings.sepThousands=document.getElementById('set-sep').checked;
-  _settings.showBadges=document.getElementById('set-badges').checked;
-  _settings.confirmDelete=document.getElementById('set-confirm').checked;
-  _settings.dateFormat=document.getElementById('set-datefmt').value;
-  _settings.defaultFreq=document.getElementById('set-deffreq').value;
-  maaserDefault=md;
+  const g=id=>document.getElementById(id);
+  const dm=g('set-theme').value;
+  _settings.currency=g('set-currency').value; _settings.darkMode=dm;
+  _settings.sepThousands=g('set-sep').checked;
+  _settings.showBadges=g('set-badges').checked;
+  _settings.confirmDelete=g('set-confirm').checked;
+  _settings.dateFormat=g('set-datefmt').value;
+  _settings.defaultFreq=g('set-deffreq').value;
+  _settings.defaultSort=g('set-defsort').value;
+  _settings.startTab=g('set-starttab').value;
+  _settings.accent=window._pickedAccent||_settings.accent||'blue';
+  _settings.textSize=g('set-textsize').value;
+  _settings.pageWidth=g('set-pagewidth').value;
+  _settings.density=g('set-density').value;
+  _settings.showPence=g('set-pence').checked;
+  _settings.showKpi=g('set-kpi').checked;
+  _settings.showSubtitle=g('set-subtitle').checked;
+  _settings.showDate=g('set-showdate').checked;
+  _settings.appName=g('set-appname').value.trim();
+  maaserDefault=g('set-maaser-default').checked;
+  const mv=parseFloat(g('set-mrate').value);
+  if(!isNaN(mv)&&mv>=0&&mv<=100)maaserRate=mv;
   if(dm==='auto') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.setAttribute('data-theme',dm);
   try{localStorage.setItem('cfp-settings',JSON.stringify(_settings));localStorage.setItem('cfp-cats',JSON.stringify(_categories))}catch(e){}
+  applyDefaultSort();applyDefaultFreq();
   save(); closeSettings();
   renderAccounts();renderIncomes();renderExpenses();renderMaaser();renderTransfers();renderAlloc();refreshSummary();
   toast('Settings saved');
 }
+function resetSettings(){
+  showModal('Reset all settings to their defaults? Your accounts, income and expenses are not touched.',()=>{
+    _settings=Object.assign({},DEFAULT_SETTINGS);
+    document.documentElement.removeAttribute('data-theme');
+    try{localStorage.setItem('cfp-settings',JSON.stringify(_settings))}catch(e){}
+    applyDefaultSort();applyDefaultFreq();
+    const m=document.getElementById('settings-modal');if(m)m.remove();
+    applyAppearance();
+    renderAccounts();renderIncomes();renderExpenses();renderMaaser();renderTransfers();renderAlloc();refreshSummary();
+    toast('Settings reset');
+  },true);
+}
 function loadSettings(){
-  try{const s=JSON.parse(localStorage.getItem('cfp-settings'));if(s){_settings=s;if(s.darkMode&&s.darkMode!=='auto')document.documentElement.setAttribute('data-theme',s.darkMode)}}catch(e){}
+  try{const st=JSON.parse(localStorage.getItem('cfp-settings'));if(st){_settings=Object.assign({},DEFAULT_SETTINGS,st);if(_settings.darkMode&&_settings.darkMode!=='auto')document.documentElement.setAttribute('data-theme',_settings.darkMode)}}catch(e){}
   try{const c=JSON.parse(localStorage.getItem('cfp-cats'));if(Array.isArray(c)&&c.length)_categories=c}catch(e){}
+  applyDefaultSort();
 }
 function settingAddCat(){
   const inp=document.getElementById('set-newcat');if(!inp)return;
@@ -636,18 +714,19 @@ function goToItem(tab,id){
   },100);
 }
 
-function fmt(n){const c=(_settings&&_settings.currency)||'£';return c+Number(n).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fmt(n){const st=_settings||{};const c=st.currency||'£';const d=st.showPence===false?0:2;return c+Number(n).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:st.sepThousands!==false})}
 function monthlyEq(a,f){return f==='weekly'?a*52/12:a}
 function maaserAmt(i){if(!i.maaser)return 0;if(i.maaserMode==='fixed'){return i.maaserFixed||0}const r=i.maaserRate!=null?i.maaserRate:maaserRate;return monthlyEq(i.amount,i.freq)*r/100}
 function availAfterM(i){if(!i.maaser)return i.amount;if(i.maaserMode==='fixed'){return i.amount-(i.maaserFixed||0)}const r=i.maaserRate!=null?i.maaserRate:maaserRate;return i.amount-(i.amount*r/100)}
 // Badge with tooltip
 function badge(f,amount){
+  if(_settings&&_settings.showBadges===false)return '';
   let tip='';
   if(f==='weekly'&&amount) tip=`data-tip="${fmt(monthlyEq(amount,f))}/month"`;
   else if(f==='monthly'&&amount) tip=`data-tip="${fmt(amount*12)}/year"`;
   return `<span class="badge badge-${f}" ${tip}>${f}</span>`;
 }
-function ord(n){n=parseInt(n);if(!n)return '';const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
+function ord(n){n=parseInt(n);if(!n)return '';if(_settings&&_settings.dateFormat==='numeric')return String(n);const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
 function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
 
 function refreshAccDDs(){
@@ -1321,6 +1400,8 @@ accounts.forEach(a=>acAdd(a.name));incomes.forEach(i=>acAdd(i.name));expenses.fo
 renderAccounts(); refreshAccDDs(); renderIncomes(); renderExpenses();
 ['acc-name','inc-name','exp-name','xfer-note'].forEach(id=>{const el=$(id);if(el)setupAc(el)});
 updateTabBadges();updateLastSaved();updateKpis();
+applyAppearance();applyDefaultFreq();
+{const stab=document.querySelector('.tab[data-tab="'+(_settings.startTab||'accounts')+'"]');if(stab&&_settings.startTab&&_settings.startTab!=='accounts')stab.click()}
 var hd=document.getElementById('hdr-date');if(hd)hd.textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
 // Keyboard shortcuts: "/" jumps to the search box, Esc closes settings or clears search
 document.addEventListener('keydown',function(e){
