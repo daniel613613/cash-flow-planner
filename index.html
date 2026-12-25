@@ -232,10 +232,24 @@
   .card:hover{transform:translateY(-1px)}
   .card-name span{white-space:nowrap}
   .tab{padding:0.55rem 1.05rem;font-size:0.85rem}
+  /* ===== Centering ===== */
+  .app-header .inner{position:relative;text-align:center}
+  .app-header .inner>div{justify-content:center!important}
+  .hdr-right{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%)}
+  .tabs{justify-content:flex-start}
+  .tabs .tab:first-child{margin-left:auto}
+  .tabs .tab:last-child{margin-right:auto}
+  .panel::before{text-align:center}
+  .panel>p{text-align:center}
+  #income-total,#expense-total{text-align:center!important}
+  .sort-bar{justify-content:center}
+  .search-wrap input{text-align:center}
+  .search-wrap input::placeholder{text-align:center}
   @media (max-width:900px){
     .card-list,#summary-content{grid-template-columns:1fr}
     .kpi-strip{grid-template-columns:1fr 1fr}
     .hdr-date{display:none}
+    .app-header .inner>div>div:first-child{padding:0 56px}
   }
   @media (max-width:520px){.summary-grid{grid-template-columns:1fr}}
 </style>
