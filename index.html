@@ -328,6 +328,20 @@
     html{scroll-behavior:auto}
     *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   }
+  /* ===== Polish ===== */
+  @keyframes cardIn{0%{opacity:0;transform:translateY(10px) scale(.985)}60%{opacity:1}100%{opacity:1;transform:none}}
+  @keyframes cardGlow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+  .card-new{animation:cardIn .32s cubic-bezier(.2,.7,.3,1),cardGlow .8s ease-out}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+  input:focus-visible,select:focus-visible{outline:none}
+  ::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+  *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--fg-dim) 40%,transparent) transparent}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 35%,transparent)}
+  .backup-bar{box-shadow:0 -6px 18px rgba(0,0,0,.05)}
+  .to-top{position:fixed;right:1.25rem;bottom:4.6rem;width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--fg-dim);font-size:1rem;cursor:pointer;box-shadow:var(--shadow-md);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s ease,transform .2s ease,color .15s ease;z-index:90}
+  .to-top.show{opacity:1;transform:none;pointer-events:auto}
+  .to-top:hover{color:var(--accent)}
+  .kbd{display:inline-block;padding:0 .35rem;border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;font-size:.78em;background:var(--surface)}
 </style>
 </head>
 <body>
@@ -767,7 +781,7 @@ function renderSettingsPage(){
     hc('What is this app?',`<p>Cash Flow Planner shows you <b>how much money comes in</b>, <b>how much goes out</b>, and <b>what is left</b>.</p><p>It is private. Everything you type stays on your own device. Nothing is sent to anyone.</p>`)+
     hc('Start here: 4 easy steps',`<ol><li><b>Accounts.</b> Add your bank accounts, like "Barclays Current" or "Savings".</li><li><b>Income.</b> Add money coming in, like your wage. Say how often it arrives.</li><li><b>Expenses.</b> Add money going out, like rent, food or phone. Say how often too.</li><li><b>Summary.</b> Look here to see the whole picture in one place.</li></ol><p>That is all you need. The other tabs are extras.</p>`)+
     hc('What each tab does',`<dl><dt>Accounts</dt><dd>Your bank accounts. They appear in lists when you add income and expenses.</dd><dt>Ma'aser</dt><dd>Sets aside a share of your income (usually 10%) for giving. You can change the rate for each income.</dd><dt>Income</dt><dd>Every source of money coming in.</dd><dt>Expenses</dt><dd>Every bill and cost going out. You can put each one in a category, like Food or Utilities.</dd><dt>Transfers</dt><dd>Moving money from one of your accounts to another, like wage account to savings.</dd><dt>Allocate</dt><dd>Decide which account pays for which bill. It shows what is still not covered.</dd><dt>Summary</dt><dd>A chart and totals: money in, money out, and what is left each month.</dd><dt>Settings</dt><dd>Change how the app looks and works. You are here now.</dd></dl>`)+
-    hc('Handy things to know',`<ul><li>Press the <b>✎ pencil</b> on a card to change it. Press the <b>✕</b> to delete it.</li><li>If you delete by mistake, press <b>Undo</b> straight away. It shows at the bottom for a few seconds.</li><li>Use the <b>search box</b> to find things. Press the <b>/</b> key to jump into it.</li><li>The <b>Sort</b> buttons put the list in a different order.</li><li>Weekly amounts are turned into a monthly amount so everything can be added up fairly.</li><li><b>One-off</b> means it only happens once. <b>Recurring</b> means it repeats on its own.</li><li>One bill covers two things? Tick <b>Split across categories</b> when adding an expense.</li></ul>`)+
+    hc('Handy things to know',`<ul><li>Press the <b>✎ pencil</b> on a card to change it. Press the <b>✕</b> to delete it.</li><li>If you delete by mistake, press <b>Undo</b> straight away. It shows at the bottom for a few seconds.</li><li>Use the <b>search box</b> to find things. Press the <b>/</b> key to jump into it.</li><li>The <b>Sort</b> buttons put the list in a different order.</li><li>Weekly amounts are turned into a monthly amount so everything can be added up fairly.</li><li><b>One-off</b> means it only happens once. <b>Recurring</b> means it repeats on its own.</li><li>Shortcuts: <span class="kbd">Alt</span>+<span class="kbd">1</span> to <span class="kbd">8</span> jump between tabs. When editing a card, <span class="kbd">Enter</span> saves and <span class="kbd">Esc</span> cancels.</li><li>One bill covers two things? Tick <b>Split across categories</b> when adding an expense.</li></ul>`)+
     hc('Keep your money info safe',`<ul><li>Your info is saved <b>in this web browser only</b>. It is not on the internet.</li><li>Press <b>Export</b> (bottom of the screen) now and then. It saves a backup file.</li><li>To put your info back, or move it to another device, press <b>Import</b> and pick that file.</li><li><b>Report</b> makes a page you can print.</li><li><b>Clear</b> deletes everything. It always asks you first.</li></ul>`)+
     hc('Make it yours',`<ul><li><b>Appearance:</b> pick a colour, light or dark, and bigger or smaller text.</li><li><b>Numbers &amp; dates:</b> choose your currency (£, $, €…).</li><li><b>Hide amounts:</b> hides the money while someone is looking at your screen.</li><li><b>Summary page:</b> choose what you see on the Summary tab.</li><li><b>Split screen:</b> see two tabs next to each other (big screens only).</li></ul><p>Every change saves by itself. <b>Reset all settings</b> (in Data) puts everything back.</p>`)+
     hc('Questions people ask',`<dl><dt>Can I have two accounts at the same bank?</dt><dd>Yes. Type the bank name again and press Add. The second one is called "Barclays 2" so you can tell them apart. Or type your own names, like "Barclays Current" and "Barclays Savings".</dd><dt>Do I need the internet to use it?</dt><dd>Only the first time you open the page. After that it also opens with no internet, and everything works: adding, editing, totals, charts and backups.</dd><dt>My internet dropped while I was working.</dt><dd>Keep going. Your info is saved on your computer, not online, so nothing is lost.</dd><dt>Can I open it when I am offline?</dt><dd>Yes, as long as you have opened it once with internet on the same computer and browser. If you clear your browser data, or use a private window, do that first-time open again. When you are back online, the newest version loads by itself.</dd><dt>Will two computers show the same info?</dt><dd>Not automatically. Each computer keeps its own. Use Export on one and Import on the other.</dd><dt>I cleared my browser and my info is gone.</dt><dd>Press Import and choose your last backup file. That is why backups matter.</dd><dt>I used a private (incognito) window and my info vanished.</dt><dd>Private windows forget everything when closed. Use a normal window, and keep a backup.</dd><dt>Something looks wrong.</dt><dd>Refresh the page with <b>Ctrl+Shift+R</b>. If it is still wrong, use <b>Reset all settings</b> in Data. Your money info is not touched.</dd></dl>`);
@@ -1038,7 +1052,7 @@ function renderAccounts(){
       if(!items) items='<div style="color:var(--fg-dim);font-size:0.85rem;padding:0.5rem 0">No income or expenses linked to this account yet.</div>';
       expandHTML=`<div style="margin-top:0.75rem;padding-top:0.5rem;border-top:1px solid var(--border)">${items}</div>`;
     }
-    return `<div class="card card-account" style="cursor:pointer" onclick="if(event.target.closest('.btn'))return;toggleAccountExpand(${a.id})"><div class="card-row"><span class="avatar av-grey">${initial(a.name)}</span><div><div class="card-name">${esc(a.name)} <span style="font-size:0.7rem;color:var(--fg-dim)">${expanded?'▲':'▼'}</span></div><div class="card-detail">${detail}</div></div><div style="display:flex;gap:0.25rem"><button class="btn btn-sm btn-danger" onclick="removeAccount(${a.id})">✕</button></div></div>${expandHTML}</div>`;
+    return `<div class="card card-account" data-id="${a.id}" style="cursor:pointer" onclick="if(event.target.closest('.btn'))return;toggleAccountExpand(${a.id})"><div class="card-row"><span class="avatar av-grey">${initial(a.name)}</span><div><div class="card-name">${esc(a.name)} <span style="font-size:0.7rem;color:var(--fg-dim)">${expanded?'▲':'▼'}</span></div><div class="card-detail">${detail}</div></div><div style="display:flex;gap:0.25rem"><button class="btn btn-sm btn-danger" onclick="removeAccount(${a.id})">✕</button></div></div>${expandHTML}</div>`;
   }).join('');
 }
 
@@ -1156,7 +1170,7 @@ function renderIncomes(){
         <div style="display:flex;gap:0.5rem;margin-top:0.5rem"><button class="btn btn-primary btn-sm" onclick="saveEditIncome(${i.id})">Save</button><button class="btn btn-outline btn-sm" onclick="cancelEditIncome()">Cancel</button></div>
       </div>`;
     }
-    return `<div class="card card-income"><div class="card-row"><span class="avatar av-green">${initial(i.name)}</span><div><div class="card-name">${esc(i.name)} ${badge(i.freq,i.amount)}${i.maaser?' <span class="badge badge-maaser">ma\'aser</span>':''}</div><div class="card-detail">${ds}${i.account?' · '+esc(i.account):''}${i.freq==='weekly'?' · '+fmt(monthlyEq(i.amount,i.freq))+'/mo':''}</div></div><div style="display:flex;align-items:center;gap:0.25rem"><div class="card-amount amount-green">${fmt(i.amount)}</div><button class="btn-ghost" onclick="startEditIncome(${i.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeIncome(${i.id})">✕</button></div></div></div>`;
+    return `<div class="card card-income" data-id="${i.id}"><div class="card-row"><span class="avatar av-green">${initial(i.name)}</span><div><div class="card-name">${esc(i.name)} ${badge(i.freq,i.amount)}${i.maaser?' <span class="badge badge-maaser">ma\'aser</span>':''}</div><div class="card-detail">${ds}${i.account?' · '+esc(i.account):''}${i.freq==='weekly'?' · '+fmt(monthlyEq(i.amount,i.freq))+'/mo':''}</div></div><div style="display:flex;align-items:center;gap:0.25rem"><div class="card-amount amount-green">${fmt(i.amount)}</div><button class="btn-ghost" onclick="startEditIncome(${i.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeIncome(${i.id})">✕</button></div></div></div>`;
   }).join('');
   if(q&&!filteredInc.length) el.insertAdjacentHTML('beforeend',emptyState('income','No matches for "'+esc(q)+'".'));
   if(editingIncome){
@@ -1277,7 +1291,7 @@ function renderExpenses(){
     }
     const splitBadge=e.splits&&e.splits.length?' <span style="font-size:0.7rem;background:var(--orange-light);color:var(--orange);padding:0.1rem 0.4rem;border-radius:6px;margin-left:0.3rem">split '+e.splits.length+'</span>':'';
     const splitDetail=e.splits&&e.splits.length?'<div style="margin-top:0.35rem;display:flex;flex-wrap:wrap;gap:0.3rem">'+e.splits.map(s=>'<span style="font-size:0.72rem;background:var(--surface-alt);border:1px solid var(--border);border-radius:6px;padding:0.1rem 0.4rem">'+esc(s.category)+' '+fmt(s.amount)+'</span>').join('')+'</div>':'';
-    return `<div class="card card-expense"><div class="card-row"><span class="avatar av-red">${initial(e.name)}</span><div><div class="card-name">${esc(e.name)} ${badge(e.freq,e.amount)}${e.category?' <span style="font-size:0.7rem;background:var(--accent-light);color:var(--accent);padding:0.1rem 0.4rem;border-radius:6px;margin-left:0.3rem">'+esc(e.category)+'</span>':''}${splitBadge}</div><div class="card-detail">${ds}${e.account?' · from '+esc(e.account):''}${e.freq==='weekly'?' · '+fmt(monthlyEq(e.amount,e.freq))+'/mo':''}</div>${splitDetail}</div><div style="display:flex;align-items:center;gap:0.25rem"><div class="card-amount amount-red">${fmt(e.amount)}</div><button class="btn-ghost" onclick="startEditExpense(${e.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeExpense(${e.id})">✕</button></div></div></div>`;
+    return `<div class="card card-expense" data-id="${e.id}"><div class="card-row"><span class="avatar av-red">${initial(e.name)}</span><div><div class="card-name">${esc(e.name)} ${badge(e.freq,e.amount)}${e.category?' <span style="font-size:0.7rem;background:var(--accent-light);color:var(--accent);padding:0.1rem 0.4rem;border-radius:6px;margin-left:0.3rem">'+esc(e.category)+'</span>':''}${splitBadge}</div><div class="card-detail">${ds}${e.account?' · from '+esc(e.account):''}${e.freq==='weekly'?' · '+fmt(monthlyEq(e.amount,e.freq))+'/mo':''}</div>${splitDetail}</div><div style="display:flex;align-items:center;gap:0.25rem"><div class="card-amount amount-red">${fmt(e.amount)}</div><button class="btn-ghost" onclick="startEditExpense(${e.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeExpense(${e.id})">✕</button></div></div></div>`;
   }).join('');
   if(q&&!filteredExp.length) el.insertAdjacentHTML('beforeend',emptyState('expenses','No matches for "'+esc(q)+'".'));
   if(editingExpense){
@@ -1365,7 +1379,7 @@ function renderAlloc(){
       const expOpts=expenses.map(e=>`<option value="${e.id}"${e.id===a.expenseId?' selected':''}>${esc(e.name)}</option>`).join('');
       return `<div class="card card-editing"><div class="form-row"><div><label>From</label><select id="ea-acc-${a.id}">${accOpts}</select></div><div><label>To</label><select id="ea-exp-${a.id}">${expOpts}</select></div><div><label>Amount</label><input id="ea-amt-${a.id}" type="number" step="0.01" value="${a.amount}"></div></div><div style="display:flex;gap:0.5rem;margin-top:0.5rem"><button class="btn btn-primary btn-sm" onclick="saveEditAlloc(${a.id})">Save</button><button class="btn btn-outline btn-sm" onclick="cancelEditAlloc()">Cancel</button></div></div>`;
     }
-    return `<div class="alloc-card"><span class="card-name" style="flex:1;min-width:0">${esc(acc.name)}</span><span class="alloc-arrow">→</span><span class="card-name" style="flex:1;min-width:0">${esc(exp.name)}</span><span class="card-amount" style="flex-shrink:0">${fmt(a.amount)}</span><button class="btn-ghost" onclick="startEditAlloc(${a.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeAlloc(${a.id})">✕</button></div>`;
+    return `<div class="alloc-card" data-id="${a.id}"><span class="card-name" style="flex:1;min-width:0">${esc(acc.name)}</span><span class="alloc-arrow">→</span><span class="card-name" style="flex:1;min-width:0">${esc(exp.name)}</span><span class="card-amount" style="flex-shrink:0">${fmt(a.amount)}</span><button class="btn-ghost" onclick="startEditAlloc(${a.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeAlloc(${a.id})">✕</button></div>`;
   }).join('');
 
   let st='<h3 class="section-head" style="font-size:0.95rem;margin:0 0 0.5rem">Allocation Status</h3><div style="display:flex;flex-direction:column;gap:0.4rem">';
@@ -1596,7 +1610,7 @@ function renderTransfers(){
     if(editingTransfer===t.id){
       return `<div class="card card-editing"><div class="form-row"><div><label>From</label><select id="et-from-${t.id}">${accOpts()}</select></div><div><label>To</label><select id="et-to-${t.id}">${accOpts()}</select></div><div><label>Amount</label><input id="et-amt-${t.id}" type="number" step="0.01" value="${t.amount}"></div></div><div class="form-row"><div class="narrow"><label>Freq</label><select id="et-freq-${t.id}">${freqOpts(t.freq)}</select></div><div class="narrow"><label>Month</label><select id="et-month-${t.id}">${monthOpts(t.month||0)}</select></div><div class="narrow"><label>Day</label><select id="et-day-${t.id}">${dayOpts()}</select></div><div class="narrow"><label>Note</label><input id="et-note-${t.id}" value="${esc(t.note||'')}"></div></div><div style="display:flex;gap:0.5rem;margin-top:0.5rem"><button class="btn btn-primary btn-sm" onclick="saveEditTransfer(${t.id})">Save</button><button class="btn btn-outline btn-sm" onclick="cancelEditTransfer()">Cancel</button></div></div>`;
     }
-    return `<div class="alloc-card"><span class="card-name" style="flex:1;min-width:0">${esc(t.from)}</span><span class="alloc-arrow">→</span><span class="card-name" style="flex:1;min-width:0">${esc(t.to)}</span><span class="card-amount" style="flex-shrink:0">${fmt(t.amount)}</span><span class="badge badge-${t.freq}">${t.freq}</span>${t.note?'<span style="color:var(--fg-dim);font-size:0.75rem">'+esc(t.note)+'</span>':''}<button class="btn-ghost" onclick="startEditTransfer(${t.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeTransfer(${t.id})">✕</button></div>`;
+    return `<div class="alloc-card" data-id="${t.id}"><span class="card-name" style="flex:1;min-width:0">${esc(t.from)}</span><span class="alloc-arrow">→</span><span class="card-name" style="flex:1;min-width:0">${esc(t.to)}</span><span class="card-amount" style="flex-shrink:0">${fmt(t.amount)}</span><span class="badge badge-${t.freq}">${t.freq}</span>${t.note?'<span style="color:var(--fg-dim);font-size:0.75rem">'+esc(t.note)+'</span>':''}<button class="btn-ghost" onclick="startEditTransfer(${t.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeTransfer(${t.id})">✕</button></div>`;
   }).join('');
   if(editingTransfer){
     const t=transfers.find(x=>x.id===editingTransfer);
@@ -1704,6 +1718,53 @@ document.addEventListener('keydown',function(e){
     if(t&&t.closest&&t.closest('.search-wrap')){t.value='';t.dispatchEvent(new Event('input'));t.blur()}
   }
 });
+
+
+// ===== Polish: new-card highlight, shortcuts, small helpers =====
+(function(){
+  const seen=new WeakMap();
+  const searchOf={'income-list':'inc-search','expense-list':'exp-search'};
+  function onChange(list){
+    const ids=[...list.querySelectorAll('[data-id]')].map(x=>x.dataset.id);
+    const prev=seen.get(list);seen.set(list,new Set(ids));
+    const q=searchOf[list.id]&&document.getElementById(searchOf[list.id]);
+    if(prev&&!(q&&q.value)){
+      const fresh=ids.filter(i=>!prev.has(i));
+      if(fresh.length&&fresh.length<=3)fresh.forEach(i=>{const el=list.querySelector('[data-id="'+i+'"]');if(el){el.classList.add('card-new');setTimeout(()=>el.classList.remove('card-new'),1000)}});
+    }
+    const ed=list.querySelector('.card-editing input,.card-editing select');
+    if(ed&&!list._editing){list._editing=true;setTimeout(()=>{try{ed.focus({preventScroll:false});if(ed.select)ed.select()}catch(e){}},30)}
+    if(!ed)list._editing=false;
+  }
+  ['income-list','expense-list','account-list','alloc-list','transfer-list'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    seen.set(el,new Set([...el.querySelectorAll('[data-id]')].map(x=>x.dataset.id)));
+    new MutationObserver(()=>onChange(el)).observe(el,{childList:true});
+  });
+})();
+// select the whole number when you click into an amount box; tidy to 2 decimals when you leave it
+document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.tagName==='INPUT'&&t.type==='number'&&t.value)setTimeout(()=>{try{t.select()}catch(x){}},0)});
+document.addEventListener('focusout',e=>{const t=e.target;if(t&&t.tagName==='INPUT'&&t.type==='number'&&t.step==='0.01'&&t.value!==''){const v=parseFloat(t.value);if(!isNaN(v)&&v>=0)t.value=(Math.round(v*100)/100).toFixed(2)}});
+// keyboard: Alt+1..8 jump between tabs, Esc cancels an edit, Enter saves it
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('.modal-overlay'))return;
+  const t=e.target;
+  if(e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[1-8]$/.test(e.key)){
+    const tabs=[...document.querySelectorAll('.tab')].filter(x=>x.offsetParent!==null);
+    const tb=tabs[parseInt(e.key)-1];if(tb){e.preventDefault();tb.click()}return;
+  }
+  const card=t&&t.closest&&t.closest('.card-editing');
+  if(card){
+    if(e.key==='Escape'){const c=[...card.querySelectorAll('button')].find(b=>/cancel/i.test(b.textContent));if(c){e.preventDefault();c.click()}}
+    else if(e.key==='Enter'&&t.tagName==='INPUT'){const sv=[...card.querySelectorAll('button')].find(b=>/^save$/i.test(b.textContent.trim()));if(sv){e.preventDefault();sv.click()}}
+  }
+});
+// back-to-top button
+(function(){
+  const b=document.createElement('button');b.className='to-top';b.type='button';b.title='Back to top';b.setAttribute('aria-label','Back to top');b.textContent='↑';
+  b.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});document.body.appendChild(b);
+  let tk=false;window.addEventListener('scroll',()=>{if(tk)return;tk=true;requestAnimationFrame(()=>{b.classList.toggle('show',window.scrollY>500);tk=false})},{passive:true});
+})();
 
 // Offline support (only on a real web address)
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
