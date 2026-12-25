@@ -51,8 +51,8 @@
     font-variant-numeric: tabular-nums;
     font-size: 14px;
   }
-  .inner { max-width: 720px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }
-  .page { max-width: 720px; margin: 0 auto; padding: 1rem max(16px, env(safe-area-inset-right, 0px)) 0; box-sizing: border-box; }
+  .inner { max-width: 1120px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }
+  .page { max-width: 1120px; margin: 0 auto; padding: 1rem max(16px, env(safe-area-inset-right, 0px)) 0; box-sizing: border-box; }
   .app-header {
     padding: 1.1rem 0 1.2rem; margin: 0;
     background: linear-gradient(135deg, var(--accent) 0%, var(--purple) 100%);
@@ -202,6 +202,42 @@
   .sort-btn{font-size:0.72rem;font-weight:600;padding:0.28rem 0.65rem;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--fg-dim);cursor:pointer;transition:all 0.15s;font-family:var(--font-body)}
   .sort-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
   .sort-btn:hover:not(.active){background:var(--accent-light);color:var(--accent);border-color:var(--accent)}
+
+  /* ===== Wide-page / CRM touches ===== */
+  .hdr-date{font-size:0.8rem;color:rgba(255,255,255,0.85);white-space:nowrap}
+  .kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0.75rem;margin-bottom:1.1rem}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:0.8rem 1rem;box-shadow:var(--shadow-sm)}
+  .kpi-l{font-size:0.7rem;font-weight:600;color:var(--fg-dim);text-transform:uppercase;letter-spacing:0.04em}
+  .kpi-v{font-family:var(--font-display);font-size:1.3rem;font-weight:700;margin-top:2px}
+  .panel::before{display:block;font-family:var(--font-display);font-size:1.5rem;font-weight:700;letter-spacing:-0.02em;margin:0 0 0.9rem}
+  #panel-accounts::before{content:"Accounts"}
+  #panel-maaser::before{content:"Ma'aser"}
+  #panel-income::before{content:"Income"}
+  #panel-expenses::before{content:"Expenses"}
+  #panel-transfers::before{content:"Transfers"}
+  #panel-allocate::before{content:"Allocate"}
+  #panel-summary::before{content:"Summary"}
+  .panel > div[style*="margin-bottom:1rem"]{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem;box-shadow:var(--shadow-sm);margin-bottom:1.1rem!important}
+  .card-list,#summary-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.75rem;align-items:start}
+  .card-list>.card,.card-list>.alloc-card{margin-bottom:0}
+  .card-list>.sort-bar,.card-list>.empty,#summary-content>.bar-chart-wrap,#summary-content>.summary-grid,#summary-content>.ring-wrap,#summary-content>.sort-bar,#summary-content>.section-head,#summary-content>.empty{grid-column:1/-1}
+  #summary-content>.card{margin-bottom:0}
+  .summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .bar-chart-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.2rem;box-shadow:var(--shadow-sm)}
+  .bar-chart{height:110px}
+  .bar-group{padding:0 6px}
+  .card-row>div:first-of-type{flex:1;min-width:0}
+  .avatar{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:0.95rem;flex-shrink:0;margin-right:0.8rem;color:#fff}
+  .av-green{background:var(--green)}.av-red{background:var(--red)}.av-grey{background:var(--fg-dim)}
+  .card:hover{transform:translateY(-1px)}
+  .card-name span{white-space:nowrap}
+  .tab{padding:0.55rem 1.05rem;font-size:0.85rem}
+  @media (max-width:900px){
+    .card-list,#summary-content{grid-template-columns:1fr}
+    .kpi-strip{grid-template-columns:1fr 1fr}
+    .hdr-date{display:none}
+  }
+  @media (max-width:520px){.summary-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -215,9 +251,10 @@
     </div>
     <div class="hdr-right">
       <span class="hdr-bsd">בס״ד</span>
+      <div style="display:flex;align-items:center;gap:0.75rem"><span id="hdr-date" class="hdr-date"></span>
       <button onclick="openSettings()" title="Settings" style="background:rgba(255,255,255,0.15);border:none;border-radius:50%;width:36px;height:36px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background 0.15s" onmouseover="this.style.background='rgba(255,255,255,0.28)'" onmouseout="this.style.background='rgba(255,255,255,0.15)'">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      </button>
+      </button></div>
     </div>
   </div>
   </div>
@@ -238,6 +275,7 @@
 </div>
 
 <div class="page">
+<div id="kpi-strip" class="kpi-strip"></div>
 
 <div class="panel active" id="panel-accounts">
   <p style="color:var(--fg-dim);font-size:0.85rem;margin-bottom:1rem;">Add your bank accounts here. They'll appear as dropdown options when adding income and expenses.</p>
@@ -278,7 +316,7 @@
       <div class="narrow" style="display:flex;align-items:flex-end"><button class="btn btn-primary" onclick="addIncome()">+ Add</button></div>
     </div>
   </div>
-  <div class="search-wrap"><input id="inc-search" placeholder="Search income…" oninput="renderIncomes()"></div>
+  <div class="search-wrap"><input id="inc-search" placeholder="Search income…  (press / to search)" oninput="renderIncomes()"></div>
   <div id="income-total" style="font-size:0.85rem;font-weight:600;color:var(--fg-dim);margin-bottom:0.75rem;text-align:right"></div>
   <div id="income-list" class="card-list"></div>
 </div>
@@ -307,7 +345,7 @@
       <button class="btn btn-outline btn-sm" id="exp-add-split" style="display:none;margin-top:0.3rem" onclick="addSplitRow()">+ Add split</button>
     </div>
   </div>
-  <div class="search-wrap"><input id="exp-search" placeholder="Search expenses…" oninput="renderExpenses()"></div>
+  <div class="search-wrap"><input id="exp-search" placeholder="Search expenses…  (press / to search)" oninput="renderExpenses()"></div>
   <div id="expense-total" style="font-size:0.85rem;font-weight:600;color:var(--fg-dim);margin-bottom:0.75rem;text-align:right"></div>
   <div id="expense-list" class="card-list"></div>
 </div>
@@ -463,7 +501,17 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   if(t.dataset.tab==='maaser') renderMaaser();
 }));
 
-function save(){try{localStorage.setItem('cfp',JSON.stringify({accounts,incomes,expenses,allocations,transfers,maaserRate,maaserDefault}))}catch(e){}updateTabBadges();updateLastSaved()}
+function initial(n){return esc(((n||'?').trim().charAt(0)||'?').toUpperCase())}
+function updateKpis(){
+  const el=document.getElementById('kpi-strip');if(!el)return;
+  const inc=incomes.reduce((s,i)=>s+monthlyEq(i.amount,i.freq),0);
+  const m=incomes.reduce((s,i)=>s+maaserAmt(i),0);
+  const exp=expenses.reduce((s,e)=>s+monthlyEq(e.amount,e.freq),0);
+  const net=inc-m-exp;
+  const k=(l,v,c)=>'<div class="kpi"><div class="kpi-l">'+l+'</div><div class="kpi-v" style="color:'+c+'">'+fmt(v)+'</div></div>';
+  el.innerHTML=k('Monthly income',inc,'var(--green)')+k("Ma'aser",m,'var(--purple)')+k('Monthly expenses',exp,'var(--red)')+k("Net after ma'aser",net,net>=0?'var(--green)':'var(--red)');
+}
+function save(){try{localStorage.setItem('cfp',JSON.stringify({accounts,incomes,expenses,allocations,transfers,maaserRate,maaserDefault}))}catch(e){}updateTabBadges();updateLastSaved();updateKpis()}
 function load(){
   try{
     const d=JSON.parse(localStorage.getItem('cfp'));
@@ -640,7 +688,7 @@ function renderAccounts(){
       if(!items) items='<div style="color:var(--fg-dim);font-size:0.85rem;padding:0.5rem 0">No income or expenses linked to this account yet.</div>';
       expandHTML=`<div style="margin-top:0.75rem;padding-top:0.5rem;border-top:1px solid var(--border)">${items}</div>`;
     }
-    return `<div class="card card-account" style="cursor:pointer" onclick="if(event.target.closest('.btn'))return;toggleAccountExpand(${a.id})"><div class="card-row"><div><div class="card-name">${esc(a.name)} <span style="font-size:0.7rem;color:var(--fg-dim)">${expanded?'▲':'▼'}</span></div><div class="card-detail">${detail}</div></div><div style="display:flex;gap:0.25rem"><button class="btn btn-sm btn-danger" onclick="removeAccount(${a.id})">✕</button></div></div>${expandHTML}</div>`;
+    return `<div class="card card-account" style="cursor:pointer" onclick="if(event.target.closest('.btn'))return;toggleAccountExpand(${a.id})"><div class="card-row"><span class="avatar av-grey">${initial(a.name)}</span><div><div class="card-name">${esc(a.name)} <span style="font-size:0.7rem;color:var(--fg-dim)">${expanded?'▲':'▼'}</span></div><div class="card-detail">${detail}</div></div><div style="display:flex;gap:0.25rem"><button class="btn btn-sm btn-danger" onclick="removeAccount(${a.id})">✕</button></div></div>${expandHTML}</div>`;
   }).join('');
 }
 
@@ -756,8 +804,9 @@ function renderIncomes(){
         <div style="display:flex;gap:0.5rem;margin-top:0.5rem"><button class="btn btn-primary btn-sm" onclick="saveEditIncome(${i.id})">Save</button><button class="btn btn-outline btn-sm" onclick="cancelEditIncome()">Cancel</button></div>
       </div>`;
     }
-    return `<div class="card card-income"><div class="card-row"><div><div class="card-name">${esc(i.name)} ${badge(i.freq,i.amount)}${i.maaser?' <span class="badge badge-maaser">ma\'aser</span>':''}</div><div class="card-detail">${ds}${i.account?' · '+esc(i.account):''}${i.freq==='weekly'?' · '+fmt(monthlyEq(i.amount,i.freq))+'/mo':''}</div></div><div style="display:flex;align-items:center;gap:0.25rem"><div class="card-amount amount-green">${fmt(i.amount)}</div><button class="btn-ghost" onclick="startEditIncome(${i.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeIncome(${i.id})">✕</button></div></div></div>`;
+    return `<div class="card card-income"><div class="card-row"><span class="avatar av-green">${initial(i.name)}</span><div><div class="card-name">${esc(i.name)} ${badge(i.freq,i.amount)}${i.maaser?' <span class="badge badge-maaser">ma\'aser</span>':''}</div><div class="card-detail">${ds}${i.account?' · '+esc(i.account):''}${i.freq==='weekly'?' · '+fmt(monthlyEq(i.amount,i.freq))+'/mo':''}</div></div><div style="display:flex;align-items:center;gap:0.25rem"><div class="card-amount amount-green">${fmt(i.amount)}</div><button class="btn-ghost" onclick="startEditIncome(${i.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeIncome(${i.id})">✕</button></div></div></div>`;
   }).join('');
+  if(q&&!filteredInc.length) el.insertAdjacentHTML('beforeend',emptyState('income','No matches for "'+esc(q)+'".'));
   if(editingIncome){
     const i=incomes.find(x=>x.id===editingIncome);
     if(i){
@@ -766,7 +815,7 @@ function renderIncomes(){
     }
   }
   const total=incomes.reduce((s,i)=>s+monthlyEq(i.amount,i.freq),0);
-  $('income-total').innerHTML=`Total: <span style="color:var(--green)">${fmt(total)}</span>/month (${incomes.length} source${incomes.length!==1?'s':''})`;
+  $('income-total').innerHTML=`Total: <span style="color:var(--green)">${fmt(total)}</span>/month (${incomes.length} source${incomes.length!==1?'s':''})${q?' · showing '+filteredInc.length+' of '+incomes.length:''}`;
 }
 
 // EXPENSES
@@ -860,8 +909,9 @@ function renderExpenses(){
     }
     const splitBadge=e.splits&&e.splits.length?' <span style="font-size:0.7rem;background:var(--orange-light);color:var(--orange);padding:0.1rem 0.4rem;border-radius:6px;margin-left:0.3rem">split '+e.splits.length+'</span>':'';
     const splitDetail=e.splits&&e.splits.length?'<div style="margin-top:0.35rem;display:flex;flex-wrap:wrap;gap:0.3rem">'+e.splits.map(s=>'<span style="font-size:0.72rem;background:var(--surface-alt);border:1px solid var(--border);border-radius:6px;padding:0.1rem 0.4rem">'+esc(s.category)+' '+fmt(s.amount)+'</span>').join('')+'</div>':'';
-    return `<div class="card card-expense"><div class="card-row"><div><div class="card-name">${esc(e.name)} ${badge(e.freq,e.amount)}${e.category?' <span style="font-size:0.7rem;background:var(--accent-light);color:var(--accent);padding:0.1rem 0.4rem;border-radius:6px;margin-left:0.3rem">'+esc(e.category)+'</span>':''}${splitBadge}</div><div class="card-detail">${ds}${e.account?' · from '+esc(e.account):''}${e.freq==='weekly'?' · '+fmt(monthlyEq(e.amount,e.freq))+'/mo':''}</div>${splitDetail}</div><div style="display:flex;align-items:center;gap:0.25rem"><div class="card-amount amount-red">${fmt(e.amount)}</div><button class="btn-ghost" onclick="startEditExpense(${e.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeExpense(${e.id})">✕</button></div></div></div>`;
+    return `<div class="card card-expense"><div class="card-row"><span class="avatar av-red">${initial(e.name)}</span><div><div class="card-name">${esc(e.name)} ${badge(e.freq,e.amount)}${e.category?' <span style="font-size:0.7rem;background:var(--accent-light);color:var(--accent);padding:0.1rem 0.4rem;border-radius:6px;margin-left:0.3rem">'+esc(e.category)+'</span>':''}${splitBadge}</div><div class="card-detail">${ds}${e.account?' · from '+esc(e.account):''}${e.freq==='weekly'?' · '+fmt(monthlyEq(e.amount,e.freq))+'/mo':''}</div>${splitDetail}</div><div style="display:flex;align-items:center;gap:0.25rem"><div class="card-amount amount-red">${fmt(e.amount)}</div><button class="btn-ghost" onclick="startEditExpense(${e.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeExpense(${e.id})">✕</button></div></div></div>`;
   }).join('');
+  if(q&&!filteredExp.length) el.insertAdjacentHTML('beforeend',emptyState('expenses','No matches for "'+esc(q)+'".'));
   if(editingExpense){
     const e=expenses.find(x=>x.id===editingExpense);
     if(e){
@@ -870,7 +920,7 @@ function renderExpenses(){
     }
   }
   const total=expenses.reduce((s,e)=>s+monthlyEq(e.amount,e.freq),0);
-  $('expense-total').innerHTML=`Total: <span style="color:var(--red)">${fmt(total)}</span>/month (${expenses.length} expense${expenses.length!==1?'s':''})`;
+  $('expense-total').innerHTML=`Total: <span style="color:var(--red)">${fmt(total)}</span>/month (${expenses.length} expense${expenses.length!==1?'s':''})${q?' · showing '+filteredExp.length+' of '+expenses.length:''}`;
 }
 
 // ALLOCATIONS
@@ -1256,7 +1306,19 @@ renderMaaserToggle();
 accounts.forEach(a=>acAdd(a.name));incomes.forEach(i=>acAdd(i.name));expenses.forEach(e=>acAdd(e.name));transfers.forEach(t=>{if(t.note)acAdd(t.note)});
 renderAccounts(); refreshAccDDs(); renderIncomes(); renderExpenses();
 ['acc-name','inc-name','exp-name','xfer-note'].forEach(id=>{const el=$(id);if(el)setupAc(el)});
-updateTabBadges();updateLastSaved();
+updateTabBadges();updateLastSaved();updateKpis();
+var hd=document.getElementById('hdr-date');if(hd)hd.textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+// Keyboard shortcuts: "/" jumps to the search box, Esc closes settings or clears search
+document.addEventListener('keydown',function(e){
+  const t=e.target,typing=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT');
+  if(e.key==='/'&&!typing){
+    const box=document.querySelector('.panel.active .search-wrap input');
+    if(box){e.preventDefault();box.focus()}
+  } else if(e.key==='Escape'){
+    if(document.getElementById('settings-modal')){closeSettings();return}
+    if(t&&t.closest&&t.closest('.search-wrap')){t.value='';t.dispatchEvent(new Event('input'));t.blur()}
+  }
+});
 </script>
 
 </body>
