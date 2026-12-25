@@ -51,8 +51,8 @@
     font-variant-numeric: tabular-nums;
     font-size: 14px;
   }
-  .inner { max-width: var(--page-w, 1120px); margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }
-  .page { max-width: var(--page-w, 1120px); margin: 0 auto; padding: 1rem max(16px, env(safe-area-inset-right, 0px)) 0; box-sizing: border-box; }
+  .inner { max-width: var(--page-w, 960px); margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }
+  .page { max-width: var(--page-w, 960px); margin: 0 auto; padding: 1rem max(16px, env(safe-area-inset-right, 0px)) 0; box-sizing: border-box; }
   .app-header {
     padding: 1.1rem 0 1.2rem; margin: 0;
     background: linear-gradient(135deg, var(--accent) 0%, var(--accent2, var(--purple)) 100%);
@@ -205,24 +205,11 @@
 
   /* ===== Wide-page / CRM touches ===== */
   .hdr-date{font-size:0.8rem;color:rgba(255,255,255,0.85);white-space:nowrap}
-  .kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0.75rem;margin-bottom:1.1rem}
+  .kpi-strip{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:0.75rem;margin-bottom:1.1rem}
   .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:0.8rem 1rem;box-shadow:var(--shadow-sm)}
   .kpi-l{font-size:0.7rem;font-weight:600;color:var(--fg-dim);text-transform:uppercase;letter-spacing:0.04em}
   .kpi-v{font-family:var(--font-display);font-size:1.3rem;font-weight:700;margin-top:2px}
-  .panel::before{display:block;font-family:var(--font-display);font-size:1.5rem;font-weight:700;letter-spacing:-0.02em;margin:0 0 0.9rem}
-  #panel-accounts::before{content:"Accounts"}
-  #panel-maaser::before{content:"Ma'aser"}
-  #panel-income::before{content:"Income"}
-  #panel-expenses::before{content:"Expenses"}
-  #panel-transfers::before{content:"Transfers"}
-  #panel-allocate::before{content:"Allocate"}
-  #panel-summary::before{content:"Summary"}
   .panel > div[style*="margin-bottom:1rem"]{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem;box-shadow:var(--shadow-sm);margin-bottom:1.1rem!important}
-  .card-list,#summary-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.75rem;align-items:start}
-  .card-list>.card,.card-list>.alloc-card{margin-bottom:0}
-  .card-list>.sort-bar,.card-list>.empty,#summary-content>.bar-chart-wrap,#summary-content>.summary-grid,#summary-content>.ring-wrap,#summary-content>.sort-bar,#summary-content>.section-head,#summary-content>.empty{grid-column:1/-1}
-  #summary-content>.card{margin-bottom:0}
-  .summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .bar-chart-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.2rem;box-shadow:var(--shadow-sm)}
   .bar-chart{height:110px}
   .bar-group{padding:0 6px}
@@ -235,7 +222,6 @@
   .swatch{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;margin-left:6px;flex-shrink:0}
   .swatch.on{border-color:var(--fg);box-shadow:0 0 0 2px var(--surface) inset}
   .compact .card{padding:0.5rem 0.75rem!important}
-  .compact .card-list,.compact #summary-content{gap:0.5rem}
   .compact .avatar{width:30px;height:30px;font-size:0.8rem;margin-right:0.6rem}
   .set-input{max-width:170px}
   /* ===== Centering ===== */
@@ -245,19 +231,16 @@
   .tabs{justify-content:flex-start}
   .tabs .tab:first-child{margin-left:auto}
   .tabs .tab:last-child{margin-right:auto}
-  .panel::before{text-align:center}
   .panel>p{text-align:center}
   #income-total,#expense-total{text-align:center!important}
   .sort-bar{justify-content:center}
   .search-wrap input{text-align:center}
   .search-wrap input::placeholder{text-align:center}
   @media (max-width:900px){
-    .card-list,#summary-content{grid-template-columns:1fr}
     .kpi-strip{grid-template-columns:1fr 1fr}
     .hdr-date{display:none}
     .app-header .inner>div>div:first-child{padding:0 56px}
   }
-  @media (max-width:520px){.summary-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -554,7 +537,7 @@ function load(){
 }
 
 const DEFAULT_SETTINGS={currency:'£',darkMode:'auto',sepThousands:true,showBadges:true,confirmDelete:true,dateFormat:'ordinal',defaultFreq:'monthly',
-  accent:'blue',textSize:'normal',pageWidth:'standard',density:'comfortable',showPence:true,showKpi:true,appName:'',showSubtitle:true,showDate:true,startTab:'accounts',defaultSort:'added'};
+  accent:'blue',textSize:'normal',pageWidth:'standard',density:'comfortable',showPence:true,showKpi:false,appName:'',showSubtitle:true,showDate:true,startTab:'accounts',defaultSort:'added'};
 let _settings=Object.assign({},DEFAULT_SETTINGS);
 let _categories=['Car','Credit Cards','Food & Consumables','Loans','Savings','Subscriptions','Utilities','Other'];
 const ACCENTS={blue:null,purple:['#7048e8','#c2255c'],green:['#2b8a3e','#0c8599'],teal:['#0c8599','#3b5bdb'],orange:['#e8590c','#f08c00'],red:['#c92a2a','#d6336c']};
@@ -564,10 +547,10 @@ function applyAppearance(st){
   if(a){root.style.setProperty('--accent',a[0]);root.style.setProperty('--accent2',a[1]);root.style.setProperty('--accent-light','color-mix(in srgb, '+a[0]+' 14%, var(--surface))')}
   else{['--accent','--accent2','--accent-light'].forEach(k=>root.style.removeProperty(k))}
   root.style.fontSize={small:'14px',large:'17px'}[st.textSize]||'';
-  const w={wide:'1400px',full:'none'}[st.pageWidth];
+  const w={wide:'1200px',full:'none'}[st.pageWidth];
   if(w)root.style.setProperty('--page-w',w);else root.style.removeProperty('--page-w');
   document.body.classList.toggle('compact',st.density==='compact');
-  const k=document.getElementById('kpi-strip');if(k)k.style.display=st.showKpi===false?'none':'';
+  const k=document.getElementById('kpi-strip');if(k)k.style.display=st.showKpi===true?'grid':'none';
   const sub=document.getElementById('app-subtitle');if(sub)sub.style.display=st.showSubtitle===false?'none':'';
   const hd=document.getElementById('hdr-date');if(hd)hd.style.display=st.showDate===false?'none':'';
   const h=document.getElementById('app-title');
@@ -604,7 +587,7 @@ function openSettings(){
       ${sRow('App name','Leave empty for the default',`<input id="set-appname" class="set-input" maxlength="40" placeholder="Cash Flow Planner" value="${esc(s.appName||'')}">`)}
       ${sRow('Show subtitle','',tog('set-subtitle',s.showSubtitle!==false))}
       ${sRow("Show today's date",'',tog('set-showdate',s.showDate!==false))}
-      ${sRow('Show totals strip','The four boxes at the top',tog('set-kpi',s.showKpi!==false))}
+      ${sRow('Show totals strip','Four total boxes above every tab',tog('set-kpi',s.showKpi===true))}
       ${sep2}Numbers &amp; dates</div>
       ${sRow('Currency','',sel('set-currency',s.currency,[['£','£ Pound'],['$','$ Dollar'],['€','€ Euro'],['₪','₪ Shekel'],['¥','¥ Yen'],['CHF ','CHF Franc'],['₹','₹ Rupee']],130))}
       ${sRow('Show pence','£1,234.50 or £1,235',tog('set-pence',s.showPence!==false))}
