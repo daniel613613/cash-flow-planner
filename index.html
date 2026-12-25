@@ -105,7 +105,7 @@
     text-transform: none;
   }
 
-  .card-list > .card:nth-child(even), .card-list > .alloc-card:nth-child(even) { background: var(--surface-alt); }
+  .card-list > .card:nth-child(even), .card-list > .alloc-card:nth-child(even) { background: var(--surface); }
 
   .empty { text-align: center; padding: 2.5rem 1rem; color: var(--fg-dim); font-size: 0.9rem; }
   .empty svg { display: block; margin: 0 auto 1rem; opacity: 0.4; }
@@ -342,6 +342,24 @@
   .to-top.show{opacity:1;transform:none;pointer-events:auto}
   .to-top:hover{color:var(--accent)}
   .kbd{display:inline-block;padding:0 .35rem;border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;font-size:.78em;background:var(--surface)}
+  /* ===== Feel ===== */
+  .btn-ghost{width:30px;height:30px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-size:.95rem!important;transition:background-color .15s ease,transform .12s ease}
+  .btn-ghost:active{transform:scale(.92)}
+  .card .btn-sm.btn-danger,.alloc-card .btn-sm.btn-danger{width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
+  .btn-danger:hover{opacity:1}
+  #panel-allocate .form-row>div:nth-child(1),#panel-allocate .form-row>div:nth-child(2){flex:2 1 200px}
+  #panel-allocate .form-row>div:nth-child(3){flex:1 1 130px;min-width:130px}
+  #panel-allocate .form-row label{white-space:nowrap}
+  #panel-allocate .form-row>div:nth-child(4){flex:0 0 auto}
+  #panel-allocate select{text-overflow:ellipsis}
+  @keyframes barGrow{from{transform:scaleY(.04);opacity:.4}to{transform:none;opacity:1}}
+  .bar-chart .bar{transform-origin:bottom;animation:barGrow .5s cubic-bezier(.2,.7,.3,1) both}
+  .bar-chart .bar-group:nth-child(2) .bar{animation-delay:.04s}.bar-chart .bar-group:nth-child(3) .bar{animation-delay:.08s}
+  .bar-chart .bar-group:nth-child(4) .bar{animation-delay:.12s}.bar-chart .bar-group:nth-child(5) .bar{animation-delay:.16s}.bar-chart .bar-group:nth-child(6) .bar{animation-delay:.2s}
+  .card-amount{font-variant-numeric:tabular-nums}
+  .alloc-card{transition:box-shadow .2s ease,border-color .2s ease}
+  .alloc-card:hover{box-shadow:var(--shadow-md)}
+  .empty{animation:fadeIn .3s ease}
 </style>
 </head>
 <body>
@@ -980,7 +998,7 @@ function refreshAccDDs(){
 function animateCounters(){
   document.querySelectorAll('.stat-value[data-target]').forEach(el=>{
     const target=parseFloat(el.dataset.target);
-    const duration=document.body.classList.contains('no-anim')?1:600;const start=performance.now();
+    const duration=document.body.classList.contains('no-anim')?1:380;const start=performance.now();
     const isNeg=target<0;const abs=Math.abs(target);
     function step(now){
       const t=Math.min((now-start)/duration,1);
@@ -1052,7 +1070,7 @@ function renderAccounts(){
       if(!items) items='<div style="color:var(--fg-dim);font-size:0.85rem;padding:0.5rem 0">No income or expenses linked to this account yet.</div>';
       expandHTML=`<div style="margin-top:0.75rem;padding-top:0.5rem;border-top:1px solid var(--border)">${items}</div>`;
     }
-    return `<div class="card card-account" data-id="${a.id}" style="cursor:pointer" onclick="if(event.target.closest('.btn'))return;toggleAccountExpand(${a.id})"><div class="card-row"><span class="avatar av-grey">${initial(a.name)}</span><div><div class="card-name">${esc(a.name)} <span style="font-size:0.7rem;color:var(--fg-dim)">${expanded?'▲':'▼'}</span></div><div class="card-detail">${detail}</div></div><div style="display:flex;gap:0.25rem"><button class="btn btn-sm btn-danger" onclick="removeAccount(${a.id})">✕</button></div></div>${expandHTML}</div>`;
+    return `<div class="card card-account" data-id="${a.id}" style="cursor:pointer" onclick="if(event.target.closest('.btn'))return;toggleAccountExpand(${a.id})"><div class="card-row"><span class="avatar av-grey">${initial(a.name)}</span><div><div class="card-name">${esc(a.name)} <span style="font-size:0.7rem;color:var(--fg-dim)">${expanded?'▲':'▼'}</span></div><div class="card-detail">${detail}</div></div><div style="display:flex;gap:0.25rem"><button class="btn btn-sm btn-danger" title="Delete" aria-label="Delete" onclick="removeAccount(${a.id})">✕</button></div></div>${expandHTML}</div>`;
   }).join('');
 }
 
@@ -1170,7 +1188,7 @@ function renderIncomes(){
         <div style="display:flex;gap:0.5rem;margin-top:0.5rem"><button class="btn btn-primary btn-sm" onclick="saveEditIncome(${i.id})">Save</button><button class="btn btn-outline btn-sm" onclick="cancelEditIncome()">Cancel</button></div>
       </div>`;
     }
-    return `<div class="card card-income" data-id="${i.id}"><div class="card-row"><span class="avatar av-green">${initial(i.name)}</span><div><div class="card-name">${esc(i.name)} ${badge(i.freq,i.amount)}${i.maaser?' <span class="badge badge-maaser">ma\'aser</span>':''}</div><div class="card-detail">${ds}${i.account?' · '+esc(i.account):''}${i.freq==='weekly'?' · '+fmt(monthlyEq(i.amount,i.freq))+'/mo':''}</div></div><div style="display:flex;align-items:center;gap:0.25rem"><div class="card-amount amount-green">${fmt(i.amount)}</div><button class="btn-ghost" onclick="startEditIncome(${i.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeIncome(${i.id})">✕</button></div></div></div>`;
+    return `<div class="card card-income" data-id="${i.id}"><div class="card-row"><span class="avatar av-green">${initial(i.name)}</span><div><div class="card-name">${esc(i.name)} ${badge(i.freq,i.amount)}${i.maaser?' <span class="badge badge-maaser">ma\'aser</span>':''}</div><div class="card-detail">${ds}${i.account?' · '+esc(i.account):''}${i.freq==='weekly'?' · '+fmt(monthlyEq(i.amount,i.freq))+'/mo':''}</div></div><div style="display:flex;align-items:center;gap:0.25rem"><div class="card-amount amount-green">${fmt(i.amount)}</div><button class="btn-ghost" title="Edit" aria-label="Edit" onclick="startEditIncome(${i.id})">✎</button><button class="btn btn-sm btn-danger" title="Delete" aria-label="Delete" onclick="removeIncome(${i.id})">✕</button></div></div></div>`;
   }).join('');
   if(q&&!filteredInc.length) el.insertAdjacentHTML('beforeend',emptyState('income','No matches for "'+esc(q)+'".'));
   if(editingIncome){
@@ -1209,7 +1227,7 @@ function renderSplitRows(){
   const el=document.getElementById('exp-split-rows');
   if(!el)return;
   if(!splitRows.length){el.innerHTML='';return;}
-  el.innerHTML=splitRows.map(r=>'<div class="split-row"><select style="flex:1;font-size:0.8rem" onchange="splitRows.find(x=>x.id==='+r.id+').category=this.value">'+catOpts(r.category)+'</select><input type="number" step="0.01" placeholder="Amount" value="'+r.amount+'" oninput="splitRows.find(x=>x.id==='+r.id+').amount=this.value" style="width:85px;font-size:0.8rem"><button class="btn btn-sm btn-danger" onclick="removeSplitRow('+r.id+')">✕</button></div>').join('');
+  el.innerHTML=splitRows.map(r=>'<div class="split-row"><select style="flex:1;font-size:0.8rem" onchange="splitRows.find(x=>x.id==='+r.id+').category=this.value">'+catOpts(r.category)+'</select><input type="number" step="0.01" placeholder="Amount" value="'+r.amount+'" oninput="splitRows.find(x=>x.id==='+r.id+').amount=this.value" style="width:85px;font-size:0.8rem"><button class="btn btn-sm btn-danger" title="Delete" aria-label="Delete" onclick="removeSplitRow('+r.id+')">✕</button></div>').join('');
 }
 function addExpense(){
   const name=$('exp-name').value.trim();
@@ -1291,7 +1309,7 @@ function renderExpenses(){
     }
     const splitBadge=e.splits&&e.splits.length?' <span style="font-size:0.7rem;background:var(--orange-light);color:var(--orange);padding:0.1rem 0.4rem;border-radius:6px;margin-left:0.3rem">split '+e.splits.length+'</span>':'';
     const splitDetail=e.splits&&e.splits.length?'<div style="margin-top:0.35rem;display:flex;flex-wrap:wrap;gap:0.3rem">'+e.splits.map(s=>'<span style="font-size:0.72rem;background:var(--surface-alt);border:1px solid var(--border);border-radius:6px;padding:0.1rem 0.4rem">'+esc(s.category)+' '+fmt(s.amount)+'</span>').join('')+'</div>':'';
-    return `<div class="card card-expense" data-id="${e.id}"><div class="card-row"><span class="avatar av-red">${initial(e.name)}</span><div><div class="card-name">${esc(e.name)} ${badge(e.freq,e.amount)}${e.category?' <span style="font-size:0.7rem;background:var(--accent-light);color:var(--accent);padding:0.1rem 0.4rem;border-radius:6px;margin-left:0.3rem">'+esc(e.category)+'</span>':''}${splitBadge}</div><div class="card-detail">${ds}${e.account?' · from '+esc(e.account):''}${e.freq==='weekly'?' · '+fmt(monthlyEq(e.amount,e.freq))+'/mo':''}</div>${splitDetail}</div><div style="display:flex;align-items:center;gap:0.25rem"><div class="card-amount amount-red">${fmt(e.amount)}</div><button class="btn-ghost" onclick="startEditExpense(${e.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeExpense(${e.id})">✕</button></div></div></div>`;
+    return `<div class="card card-expense" data-id="${e.id}"><div class="card-row"><span class="avatar av-red">${initial(e.name)}</span><div><div class="card-name">${esc(e.name)} ${badge(e.freq,e.amount)}${e.category?' <span style="font-size:0.7rem;background:var(--accent-light);color:var(--accent);padding:0.1rem 0.4rem;border-radius:6px;margin-left:0.3rem">'+esc(e.category)+'</span>':''}${splitBadge}</div><div class="card-detail">${ds}${e.account?' · from '+esc(e.account):''}${e.freq==='weekly'?' · '+fmt(monthlyEq(e.amount,e.freq))+'/mo':''}</div>${splitDetail}</div><div style="display:flex;align-items:center;gap:0.25rem"><div class="card-amount amount-red">${fmt(e.amount)}</div><button class="btn-ghost" title="Edit" aria-label="Edit" onclick="startEditExpense(${e.id})">✎</button><button class="btn btn-sm btn-danger" title="Delete" aria-label="Delete" onclick="removeExpense(${e.id})">✕</button></div></div></div>`;
   }).join('');
   if(q&&!filteredExp.length) el.insertAdjacentHTML('beforeend',emptyState('expenses','No matches for "'+esc(q)+'".'));
   if(editingExpense){
@@ -1379,7 +1397,7 @@ function renderAlloc(){
       const expOpts=expenses.map(e=>`<option value="${e.id}"${e.id===a.expenseId?' selected':''}>${esc(e.name)}</option>`).join('');
       return `<div class="card card-editing"><div class="form-row"><div><label>From</label><select id="ea-acc-${a.id}">${accOpts}</select></div><div><label>To</label><select id="ea-exp-${a.id}">${expOpts}</select></div><div><label>Amount</label><input id="ea-amt-${a.id}" type="number" step="0.01" value="${a.amount}"></div></div><div style="display:flex;gap:0.5rem;margin-top:0.5rem"><button class="btn btn-primary btn-sm" onclick="saveEditAlloc(${a.id})">Save</button><button class="btn btn-outline btn-sm" onclick="cancelEditAlloc()">Cancel</button></div></div>`;
     }
-    return `<div class="alloc-card" data-id="${a.id}"><span class="card-name" style="flex:1;min-width:0">${esc(acc.name)}</span><span class="alloc-arrow">→</span><span class="card-name" style="flex:1;min-width:0">${esc(exp.name)}</span><span class="card-amount" style="flex-shrink:0">${fmt(a.amount)}</span><button class="btn-ghost" onclick="startEditAlloc(${a.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeAlloc(${a.id})">✕</button></div>`;
+    return `<div class="alloc-card" data-id="${a.id}"><span class="card-name" style="flex:1;min-width:0">${esc(acc.name)}</span><span class="alloc-arrow">→</span><span class="card-name" style="flex:1;min-width:0">${esc(exp.name)}</span><span class="card-amount" style="flex-shrink:0">${fmt(a.amount)}</span><button class="btn-ghost" title="Edit" aria-label="Edit" onclick="startEditAlloc(${a.id})">✎</button><button class="btn btn-sm btn-danger" title="Delete" aria-label="Delete" onclick="removeAlloc(${a.id})">✕</button></div>`;
   }).join('');
 
   let st='<h3 class="section-head" style="font-size:0.95rem;margin:0 0 0.5rem">Allocation Status</h3><div style="display:flex;flex-direction:column;gap:0.4rem">';
@@ -1610,7 +1628,7 @@ function renderTransfers(){
     if(editingTransfer===t.id){
       return `<div class="card card-editing"><div class="form-row"><div><label>From</label><select id="et-from-${t.id}">${accOpts()}</select></div><div><label>To</label><select id="et-to-${t.id}">${accOpts()}</select></div><div><label>Amount</label><input id="et-amt-${t.id}" type="number" step="0.01" value="${t.amount}"></div></div><div class="form-row"><div class="narrow"><label>Freq</label><select id="et-freq-${t.id}">${freqOpts(t.freq)}</select></div><div class="narrow"><label>Month</label><select id="et-month-${t.id}">${monthOpts(t.month||0)}</select></div><div class="narrow"><label>Day</label><select id="et-day-${t.id}">${dayOpts()}</select></div><div class="narrow"><label>Note</label><input id="et-note-${t.id}" value="${esc(t.note||'')}"></div></div><div style="display:flex;gap:0.5rem;margin-top:0.5rem"><button class="btn btn-primary btn-sm" onclick="saveEditTransfer(${t.id})">Save</button><button class="btn btn-outline btn-sm" onclick="cancelEditTransfer()">Cancel</button></div></div>`;
     }
-    return `<div class="alloc-card" data-id="${t.id}"><span class="card-name" style="flex:1;min-width:0">${esc(t.from)}</span><span class="alloc-arrow">→</span><span class="card-name" style="flex:1;min-width:0">${esc(t.to)}</span><span class="card-amount" style="flex-shrink:0">${fmt(t.amount)}</span><span class="badge badge-${t.freq}">${t.freq}</span>${t.note?'<span style="color:var(--fg-dim);font-size:0.75rem">'+esc(t.note)+'</span>':''}<button class="btn-ghost" onclick="startEditTransfer(${t.id})">✎</button><button class="btn btn-sm btn-danger" onclick="removeTransfer(${t.id})">✕</button></div>`;
+    return `<div class="alloc-card" data-id="${t.id}"><span class="card-name" style="flex:1;min-width:0">${esc(t.from)}</span><span class="alloc-arrow">→</span><span class="card-name" style="flex:1;min-width:0">${esc(t.to)}</span><span class="card-amount" style="flex-shrink:0">${fmt(t.amount)}</span><span class="badge badge-${t.freq}">${t.freq}</span>${t.note?'<span style="color:var(--fg-dim);font-size:0.75rem">'+esc(t.note)+'</span>':''}<button class="btn-ghost" title="Edit" aria-label="Edit" onclick="startEditTransfer(${t.id})">✎</button><button class="btn btn-sm btn-danger" title="Delete" aria-label="Delete" onclick="removeTransfer(${t.id})">✕</button></div>`;
   }).join('');
   if(editingTransfer){
     const t=transfers.find(x=>x.id===editingTransfer);
