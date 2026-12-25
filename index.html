@@ -247,6 +247,13 @@
     .set-nav{position:sticky;top:0;z-index:2;flex-direction:row;overflow-x:auto;background:var(--bg);padding:0.4rem 0}
     .set-nav button{width:auto;white-space:nowrap;padding:0.5rem 0.7rem}
   }
+  /* ===== Fixed backup bar ===== */
+  .backup-bar{position:fixed;left:0;right:0;bottom:0;margin:0!important;border-radius:0;border-width:1px 0 0;box-shadow:0 -2px 8px rgba(0,0,0,0.06);z-index:90;padding:0.6rem 0!important;display:block!important}
+  .backup-in{display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center}
+  .page{padding-bottom:5.5rem}
+  .no-backup .page{padding-bottom:1.5rem}
+  .toast{bottom:5rem}
+  @media (max-width:600px){.backup-note{display:none}.backup-in .btn{flex:1;justify-content:center}.page{padding-bottom:4.5rem}.toast{bottom:4.5rem}}
   /* ===== Centering ===== */
   .app-header .inner{position:relative;text-align:center}
   .app-header .inner>div{justify-content:center!important}
@@ -255,10 +262,6 @@
   .tabs .tab:first-child{margin-left:auto}
   .tabs .tab:last-child{margin-right:auto}
   .panel>p{text-align:center}
-  #income-total,#expense-total{text-align:center!important}
-  .sort-bar{justify-content:center}
-  .search-wrap input{text-align:center}
-  .search-wrap input::placeholder{text-align:center}
   @media (max-width:900px){
     .kpi-strip{grid-template-columns:1fr 1fr}
     .hdr-date{display:none}
@@ -416,12 +419,14 @@
 </div>
 
 <div class="backup-bar">
-  <div style="flex:1"><div style="font-size:0.75rem;color:var(--fg-dim)">Backup covers all data — accounts, income, expenses, transfers, allocations & ma'aser.</div><div id="last-saved" class="last-saved"></div></div>
+ <div class="inner backup-in">
+  <div class="backup-note" style="flex:1"><div style="font-size:0.75rem;color:var(--fg-dim)">Backup covers all data — accounts, income, expenses, transfers, allocations & ma'aser.</div><div id="last-saved" class="last-saved"></div></div>
   <button class="btn btn-outline btn-sm" onclick="exportData()">⬇ Export</button>
   <button class="btn btn-outline btn-sm" onclick="$('import-file').click()">⬆ Import</button>
   <button class="btn btn-outline btn-sm" onclick="exportPDF()">📄 Report</button>
   <button class="btn btn-sm btn-danger" onclick="clearAllData()" style="opacity:0.5">🗑 Clear</button>
   <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+ </div>
 </div>
 </div>
 
