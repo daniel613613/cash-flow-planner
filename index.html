@@ -276,6 +276,24 @@
     .page{padding-bottom:6.5rem}
   }
   @media (min-width:1700px){html{font-size:18px}}
+  .help-body{font-size:0.9rem;line-height:1.6;color:var(--fg)}
+  .help-body p{margin:0.4rem 0}
+  .help-body ol,.help-body ul{margin:0.4rem 0;padding-left:1.3rem}
+  .help-body li{margin:0.35rem 0}
+  .help-body dl{margin:0.2rem 0}
+  .help-body dt{font-weight:700;margin-top:0.7rem}
+  .help-body dd{margin:0.1rem 0 0;color:var(--fg-dim)}
+  .split-head{display:none}
+  @media (min-width:1000px){
+    .split-on .inner,.split-on .page{max-width:min(1760px,96vw)}
+    .page.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:1.75rem;align-items:start}
+    .page.split>#kpi-strip{grid-column:1/-1}
+    .page.split>.panel.active{grid-column:1}
+    .page.split>.panel.split-right{display:block;grid-column:2;grid-row:2;opacity:1;transform:none}
+    .page.split>.panel.active{grid-row:2}
+    .split-head{display:flex;align-items:center;gap:0.5rem;margin-bottom:0.9rem;padding:0.55rem 0.9rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);font-weight:700;font-family:var(--font-display);box-shadow:var(--shadow-sm)}
+    .split-sel{font-weight:700;max-width:240px;margin:0}
+  }
   /* ===== Centering ===== */
   .app-header .inner{position:relative;text-align:center}
   .app-header .inner>div{justify-content:center!important}
@@ -555,12 +573,42 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   if(t.dataset.tab!=='settings'){try{localStorage.setItem('cfp-lasttab',t.dataset.tab)}catch(e){}}
   if(t.dataset.tab==='settings')renderSettingsPage();
   $('panel-'+t.dataset.tab).classList.add('active');
-  if(t.dataset.tab==='income'||t.dataset.tab==='expenses') refreshAccDDs();
-  if(t.dataset.tab==='transfers') refreshTransferDDs();
-  if(t.dataset.tab==='allocate') refreshAllocDD();
-  if(t.dataset.tab==='summary') refreshSummary();
-  if(t.dataset.tab==='maaser') renderMaaser();
+  tabEffects(t.dataset.tab);
+  const r=applySplit();if(r)tabEffects(r);
 }));
+function tabEffects(tab){
+  if(tab==='income'||tab==='expenses') refreshAccDDs();
+  if(tab==='transfers') refreshTransferDDs();
+  if(tab==='allocate') refreshAllocDD();
+  if(tab==='summary') refreshSummary();
+  if(tab==='maaser') renderMaaser();
+}
+const SPLIT_TABS=[['accounts','Accounts'],['maaser',"Ma'aser"],['income','Income'],['expenses','Expenses'],['transfers','Transfers'],['allocate','Allocate'],['summary','Summary']];
+function applySplit(st){
+  st=st||_settings;
+  const page=document.querySelector('.page');if(!page)return null;
+  document.querySelectorAll('.split-head').forEach(e=>e.remove());
+  document.querySelectorAll('.panel.split-right').forEach(e=>e.classList.remove('split-right'));
+  const at=document.querySelector('.tab.active');const left=at?at.dataset.tab:'accounts';
+  const on=st.splitOn===true&&left!=='settings';
+  document.body.classList.toggle('split-on',on);page.classList.toggle('split',on);
+  if(!on)return null;
+  let right=st.splitRight||'income';
+  if(right===left||!SPLIT_TABS.some(x=>x[0]===right)){const i=SPLIT_TABS.findIndex(x=>x[0]===left);right=SPLIT_TABS[(i+1)%SPLIT_TABS.length][0]}
+  const lp=document.getElementById('panel-'+left),rp=document.getElementById('panel-'+right);
+  if(!lp||!rp)return null;
+  rp.classList.add('split-right');
+  const nm=k=>SPLIT_TABS.find(x=>x[0]===k)[1];
+  lp.insertAdjacentHTML('afterbegin','<div class="split-head"><span>'+nm(left)+'</span></div>');
+  rp.insertAdjacentHTML('afterbegin','<div class="split-head"><select class="split-sel" onchange="setSplitRight(this.value)">'+SPLIT_TABS.filter(x=>x[0]!==left).map(x=>'<option value="'+x[0]+'"'+(x[0]===right?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></div>');
+  return right;
+}
+function setSplitRight(v){
+  _settings.splitRight=v;
+  try{localStorage.setItem('cfp-settings',JSON.stringify(_settings))}catch(e){}
+  const r=applySplit();if(r)tabEffects(r);
+  const sel=document.getElementById('set-splitright');if(sel)sel.value=v;
+}
 
 function initial(n){return esc(((n||'?').trim().charAt(0)||'?').toUpperCase())}
 function updateKpis(){
@@ -597,7 +645,7 @@ const DEFAULT_SETTINGS={currency:'£',darkMode:'auto',sepThousands:true,showBadg
   accent:'blue',textSize:'normal',pageWidth:'standard',density:'comfortable',showPence:true,showKpi:false,appName:'',showSubtitle:true,showDate:true,startTab:'accounts',defaultSort:'added',
   fontStyle:'default',radius:'normal',animations:true,stickyTabs:true,showAvatars:true,showBackup:true,chartMonths:6,currencyPos:'before',weeklyMode:'exact',
   bg:'default',hdrStyle:'gradient',tabStyle:'pills',hdrSize:'normal',showTabCounts:true,showSearch:true,showSort:true,showTotalLine:true,privacy:false,showBsd:true,
-  sumChart:true,sumStats:true,sumAccounts:true,sumCategories:true,sumTimeline:true,defaultAccount:''};
+  sumChart:true,sumStats:true,sumAccounts:true,sumCategories:true,sumTimeline:true,defaultAccount:'',splitOn:false,splitRight:'income'};
 let _settings=Object.assign({},DEFAULT_SETTINGS);
 let _categories=['Car','Credit Cards','Food & Consumables','Loans','Savings','Subscriptions','Utilities','Other'];
 const ACCENTS={blue:null,purple:['#7048e8','#c2255c'],green:['#2b8a3e','#0c8599'],teal:['#0c8599','#3b5bdb'],orange:['#e8590c','#f08c00'],red:['#c92a2a','#d6336c']};
@@ -631,6 +679,7 @@ function applyAppearance(st){
   bc.toggle('hdr-slim',st.hdrSize==='slim');
   bc.toggle('no-bsd',st.showBsd===false);
   const ah=document.querySelector('.app-header');if(ah)ah.style.background=st.hdrStyle==='solid'?'var(--accent)':'';
+  applySplit(st);
   const tw=document.querySelector('.tabs-wrap');if(tw)tw.style.position=st.stickyTabs===false?'static':'';
   const k=document.getElementById('kpi-strip');if(k)k.style.display=st.showKpi===true?'grid':'none';
   const sub=document.getElementById('app-subtitle');if(sub)sub.style.display=st.showSubtitle===false?'none':'';
@@ -657,7 +706,7 @@ function readSettingsForm(){
     bg:g('set-bg').value,hdrStyle:g('set-hdrstyle').value,tabStyle:g('set-tabstyle').value,hdrSize:g('set-hdrsize').value,showTabCounts:g('set-tabcounts').checked,
     showSearch:g('set-search').checked,showSort:g('set-sortbtn').checked,showTotalLine:g('set-totalline').checked,privacy:g('set-privacy').checked,showBsd:g('set-bsd').checked,
     sumChart:g('set-sum-chart').checked,sumStats:g('set-sum-stats').checked,sumAccounts:g('set-sum-accts').checked,sumCategories:g('set-sum-cats').checked,sumTimeline:g('set-sum-time').checked,
-    defaultAccount:g('set-defacct').value};
+    defaultAccount:g('set-defacct').value,splitOn:g('set-split').checked,splitRight:g('set-splitright').value};
 }
 function setSecTab(id){
   window._setSec=id;
@@ -674,7 +723,22 @@ function renderSettingsPage(){
   const card=(title,sub,rows)=>`<div class="set-card"><h3>${title}</h3>${sub?'<div class="set-sub">'+sub+'</div>':''}${rows}</div>`;
   const swatches=Object.keys(ACCENTS).map(k=>`<button type="button" class="swatch${s.accent===k?' on':''}" data-accent="${k}" title="${k}" style="background:${ACCENTS[k]?ACCENTS[k][0]:'#3b5bdb'}" onclick="pickAccent('${k}')"></button>`).join('');
   const catList=_categories.map((c,i)=>`<div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.3rem"><span style="flex:1;font-size:0.85rem">${esc(c)}</span><button class="btn btn-sm btn-danger" onclick="settingRemoveCat(${i})">✕</button></div>`).join('');
+  const hc=(title,body)=>card(title,'',`<div class="help-body">${body}</div>`);
+  const helpHtml=
+    hc('What is this app?',`<p>Cash Flow Planner shows you <b>how much money comes in</b>, <b>how much goes out</b>, and <b>what is left</b>.</p><p>It is private. Everything you type stays on your own device. Nothing is sent to anyone.</p>`)+
+    hc('Start here: 4 easy steps',`<ol><li><b>Accounts.</b> Add your bank accounts, like "Barclays Current" or "Savings".</li><li><b>Income.</b> Add money coming in, like your wage. Say how often it arrives.</li><li><b>Expenses.</b> Add money going out, like rent, food or phone. Say how often too.</li><li><b>Summary.</b> Look here to see the whole picture in one place.</li></ol><p>That is all you need. The other tabs are extras.</p>`)+
+    hc('What each tab does',`<dl><dt>Accounts</dt><dd>Your bank accounts. They appear in lists when you add income and expenses.</dd><dt>Ma'aser</dt><dd>Sets aside a share of your income (usually 10%) for giving. You can change the rate for each income.</dd><dt>Income</dt><dd>Every source of money coming in.</dd><dt>Expenses</dt><dd>Every bill and cost going out. You can put each one in a category, like Food or Utilities.</dd><dt>Transfers</dt><dd>Moving money from one of your accounts to another, like wage account to savings.</dd><dt>Allocate</dt><dd>Decide which account pays for which bill. It shows what is still not covered.</dd><dt>Summary</dt><dd>A chart and totals: money in, money out, and what is left each month.</dd><dt>Settings</dt><dd>Change how the app looks and works. You are here now.</dd></dl>`)+
+    hc('Handy things to know',`<ul><li>Press the <b>✎ pencil</b> on a card to change it. Press the <b>✕</b> to delete it.</li><li>If you delete by mistake, press <b>Undo</b> straight away. It shows at the bottom for a few seconds.</li><li>Use the <b>search box</b> to find things. Press the <b>/</b> key to jump into it.</li><li>The <b>Sort</b> buttons put the list in a different order.</li><li>Weekly amounts are turned into a monthly amount so everything can be added up fairly.</li><li><b>One-off</b> means it only happens once. <b>Recurring</b> means it repeats on its own.</li><li>One bill covers two things? Tick <b>Split across categories</b> when adding an expense.</li></ul>`)+
+    hc('Keep your money info safe',`<ul><li>Your info is saved <b>in this web browser only</b>. It is not on the internet.</li><li>Press <b>Export</b> (bottom of the screen) now and then. It saves a backup file.</li><li>To put your info back, or move it to another device, press <b>Import</b> and pick that file.</li><li><b>Report</b> makes a page you can print.</li><li><b>Clear</b> deletes everything. It always asks you first.</li></ul>`)+
+    hc('Make it yours',`<ul><li><b>Appearance:</b> pick a colour, light or dark, and bigger or smaller text.</li><li><b>Numbers &amp; dates:</b> choose your currency (£, $, €…).</li><li><b>Hide amounts:</b> hides the money while someone is looking at your screen.</li><li><b>Summary page:</b> choose what you see on the Summary tab.</li><li><b>Split screen:</b> see two tabs next to each other (big screens only).</li></ul><p>Every change saves by itself. <b>Reset all settings</b> (in Data) puts everything back.</p>`)+
+    hc('Questions people ask',`<dl><dt>Can I use it on my phone?</dt><dd>Yes. On a phone, tap the little gear at the top to open Settings.</dd><dt>Will my phone and computer show the same info?</dt><dd>Not automatically. Each device keeps its own. Use Export on one and Import on the other.</dd><dt>I cleared my browser and my info is gone.</dt><dd>Press Import and choose your last backup file. That is why backups matter.</dd><dt>Something looks wrong.</dt><dd>Refresh the page. If it is still wrong, use <b>Reset all settings</b> in Data. Your money info is not touched.</dd></dl>`);
   const secs=[
+   ['help','📖','How to use',helpHtml],
+   ['split','🪟','Split screen',
+     card('See two tabs at once','Pick two tabs and they sit side by side. For example Accounts on the left and Income on the right. Works on laptop and desktop screens.',
+       sRow('Split screen','Turn it on or off',tog('set-split',s.splitOn===true))+
+       sRow('Right-hand tab','Shown on the right. The tab you click at the top shows on the left.',sel('set-splitright',s.splitRight,SPLIT_TABS.map(x=>[x[0],x[1]]),150)))+
+     card('Tips','',`<div class="help-body"><ul><li>Click any tab in the top bar to change the <b>left</b> side.</li><li>Use the small menu at the top of the <b>right</b> side to change it.</li><li>On phones and small windows the split is switched off by itself.</li></ul></div>`)],
    ['look','🎨','Appearance',
      card('Theme &amp; colour','Changes apply straight away and are saved automatically.',
        sRow('Theme','Light, dark, or follow your device',sel('set-theme',s.darkMode,[['auto','Auto'],['light','Light'],['dark','Dark']]))+
@@ -746,7 +810,8 @@ function renderSettingsPage(){
      card('Reset','Puts every setting back to how it started. Your accounts, income and expenses are not touched.',
        `<button class="btn btn-outline btn-sm" onclick="resetSettings()">↺ Reset all settings</button>`)]
   ];
-  const cur=window._setSec&&secs.some(x=>x[0]===window._setSec)?window._setSec:'look';
+  let firstTime=false;try{firstTime=!localStorage.getItem('cfp-seenhelp');if(firstTime)localStorage.setItem('cfp-seenhelp','1')}catch(e){}
+  const cur=window._setSec&&secs.some(x=>x[0]===window._setSec)?window._setSec:(firstTime?'help':'look');
   const html=`<div class="set-wrap" onchange="autoSaveSettings()" oninput="autoSaveSettings()">
       <nav class="set-nav">${secs.map(x=>`<button type="button" class="${x[0]===cur?'on':''}" data-sec="${x[0]}" onclick="setSecTab('${x[0]}')"><span>${x[1]}</span>${x[2]}</button>`).join('')}<div class="set-saved" id="set-saved">✓ Changes save automatically</div></nav>
       <div class="set-content">${secs.map(x=>`<div class="set-sec${x[0]===cur?' on':''}" id="sec-${x[0]}">${x[3]}</div>`).join('')}</div>
@@ -758,7 +823,7 @@ function closeSettings(){applyAppearance()}
 function autoSaveSettings(){
   if(!document.getElementById('set-theme'))return;
   const f=readSettingsForm();
-  const sortChanged=f.defaultSort!==_settings.defaultSort,freqChanged=f.defaultFreq!==_settings.defaultFreq,acctChanged=f.defaultAccount!==_settings.defaultAccount;
+  const sortChanged=f.defaultSort!==_settings.defaultSort,freqChanged=f.defaultFreq!==_settings.defaultFreq,acctChanged=f.defaultAccount!==_settings.defaultAccount,splitChanged=(f.splitOn!==_settings.splitOn)||(f.splitRight!==_settings.splitRight);
   Object.assign(_settings,f);
   maaserDefault=document.getElementById('set-maaser-default').checked;
   const mv=parseFloat(document.getElementById('set-mrate').value);
@@ -769,6 +834,7 @@ function autoSaveSettings(){
   if(freqChanged)applyDefaultFreq();
   if(acctChanged)refreshAccDDs();
   save();
+  if(splitChanged){const r=applySplit();if(r)tabEffects(r)}
   renderAccounts();renderIncomes();renderExpenses();renderMaaser();renderTransfers();renderAlloc();refreshSummary();
   const el=document.getElementById('set-saved');if(el)el.textContent='✓ Saved '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 }
@@ -808,6 +874,7 @@ refreshCatDropdown();
 function goToItem(tab,id){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+tab));
+  applySplit();
   if(tab==='income'){refreshAccDDs();renderIncomes()}
   if(tab==='expenses'){refreshAccDDs();renderExpenses()}
   setTimeout(()=>{
@@ -1495,6 +1562,7 @@ renderAccounts(); refreshAccDDs(); renderIncomes(); renderExpenses();
 ['acc-name','inc-name','exp-name','xfer-note'].forEach(id=>{const el=$(id);if(el)setupAc(el)});
 updateTabBadges();updateLastSaved();updateKpis();
 applyAppearance();applyDefaultFreq();
+{const r0=applySplit();if(r0)tabEffects(r0)}
 {let want=_settings.startTab||'accounts';if(want==='last'){try{want=localStorage.getItem('cfp-lasttab')||'accounts'}catch(e){want='accounts'}}const stab=document.querySelector('.tab[data-tab="'+want+'"]');if(stab&&want!=='accounts')stab.click()}
 var hd=document.getElementById('hdr-date');if(hd)hd.textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
 // Keyboard shortcuts: "/" jumps to the search box, Esc closes settings or clears search
