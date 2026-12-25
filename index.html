@@ -180,7 +180,7 @@
   .chart-legend{display:flex;gap:1rem;justify-content:center;margin-top:0.4rem;font-size:0.72rem;color:var(--fg-dim)}
   .legend-dot{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:4px;vertical-align:middle}
   .ac-wrap{position:relative}
-  .ac-list{position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,0.15);z-index:500;max-height:150px;overflow-y:auto;display:none}
+  .ac-list{position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,0.15);z-index:500;max-height:260px;overflow-y:auto;overflow-y:auto;display:none}
   .ac-list.show{display:block;animation:slideUp 0.12s ease}
   .ac-item{padding:0.5rem 0.75rem;font-size:0.88rem;cursor:pointer;color:var(--fg)}
   .ac-item:hover,.ac-item.active{background:var(--accent-light);color:var(--accent)}
@@ -350,7 +350,7 @@
 <div class="panel active" id="panel-accounts">
   <p style="color:var(--fg-dim);font-size:0.85rem;margin-bottom:1rem;">Add your bank accounts here. They'll appear as dropdown options when adding income and expenses.</p>
   <div class="form-row" style="margin-bottom:1rem">
-    <div><label>Account Name</label><input id="acc-name" placeholder="e.g. Barclays Current"></div>
+    <div><label>Account Name</label><input id="acc-name" placeholder="Start typing, e.g. Barc…" autocomplete="off"></div>
     <div style="display:flex;align-items:flex-end"><button class="btn btn-primary" onclick="addAccount()">+ Add</button></div>
   </div>
   <div id="account-list" class="card-list"></div>
@@ -650,6 +650,11 @@ let _settings=Object.assign({},DEFAULT_SETTINGS);
 let _categories=['Car','Credit Cards','Food & Consumables','Loans','Savings','Subscriptions','Utilities','Other'];
 const ACCENTS={blue:null,purple:['#7048e8','#c2255c'],green:['#2b8a3e','#0c8599'],teal:['#0c8599','#3b5bdb'],orange:['#e8590c','#f08c00'],red:['#c92a2a','#d6336c']};
 const FONTS={system:'-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif',serif:'Georgia,"Times New Roman",serif'};
+function curSym(){return ((_settings&&_settings.currency)||'£').trim()}
+function syncAmountLabels(st){
+  const c=((st&&st.currency)||'£').trim();
+  document.querySelectorAll('label').forEach(l=>{if(/^Amount \(.*\)$/.test(l.textContent.trim()))l.textContent='Amount ('+c+')'});
+}
 function applyAppearance(st){
   st=st||_settings;const root=document.documentElement;
   if(st.darkMode&&st.darkMode!=='auto')root.setAttribute('data-theme',st.darkMode);else root.removeAttribute('data-theme');
@@ -680,6 +685,7 @@ function applyAppearance(st){
   bc.toggle('no-bsd',st.showBsd===false);
   const ah=document.querySelector('.app-header');if(ah)ah.style.background=st.hdrStyle==='solid'?'var(--accent)':'';
   applySplit(st);
+  syncAmountLabels(st);
   const tw=document.querySelector('.tabs-wrap');if(tw)tw.style.position=st.stickyTabs===false?'static':'';
   const k=document.getElementById('kpi-strip');if(k)k.style.display=st.showKpi===true?'grid':'none';
   const sub=document.getElementById('app-subtitle');if(sub)sub.style.display=st.showSubtitle===false?'none':'';
@@ -932,8 +938,10 @@ function animateCounters(){
 
 // ACCOUNTS
 function addAccount(){
-  const name=$('acc-name').value.trim();
-  if(!name||accounts.some(a=>a.name.toLowerCase()===name.toLowerCase())) return;
+  let name=$('acc-name').value.trim();
+  if(!name){toast('Type an account name first');$('acc-name').focus();return}
+  name=canonBank(name);
+  if(accounts.some(a=>a.name.toLowerCase()===name.toLowerCase())){toast('You already have an account called "'+name+'"');$('acc-name').focus();return}
   accounts.push({id:Date.now(),name});
   acAdd(name);
   $('acc-name').value=''; $('acc-name').focus();
@@ -1015,7 +1023,8 @@ function renderMaaser(){
 function addIncome(){
   const name=$('inc-name').value.trim();
   const amount=parseFloat($('inc-amount').value);
-  if(!name||isNaN(amount)||amount<=0) return;
+  if(!name){toast('Type a name for the income first');$('inc-name').focus();return}
+  if(isNaN(amount)||amount<=0){toast('Enter an amount above 0');$('inc-amount').focus();return}
   incomes.push({id:Date.now(),name,amount,freq:$('inc-freq').value,month:parseInt($('inc-month').value)||0,day:$('inc-day').value,account:$('inc-account').value,maaser:maaserDefault,maaserRate:maaserRate,maaserMode:'percent',maaserFixed:0});
   acAdd(name);
   $('inc-name').value='';$('inc-amount').value='';$('inc-day').value='';$('inc-month').value=curMonth();
@@ -1071,7 +1080,7 @@ function renderIncomes(){
     const ds=dateStr(i);
     if(editingIncome===i.id){
       return `<div class="card card-editing">
-        <div class="form-row"><div><label>Source</label><input id="ei-name-${i.id}" value="${esc(i.name)}"></div><div><label>Amount (£)</label><input id="ei-amt-${i.id}" type="number" step="0.01" value="${i.amount}"></div></div>
+        <div class="form-row"><div><label>Source</label><input id="ei-name-${i.id}" value="${esc(i.name)}"></div><div><label>Amount (${curSym()})</label><input id="ei-amt-${i.id}" type="number" step="0.01" value="${i.amount}"></div></div>
         <div class="form-row"><div class="narrow"><label>Frequency</label><select id="ei-freq-${i.id}">${freqOpts(i.freq)}</select></div><div class="narrow"><label>Month</label><select id="ei-month-${i.id}">${monthOpts(i.month||0)}</select></div><div class="narrow"><label>Day</label><select id="ei-day-${i.id}">${dayOpts()}</select></div><div class="narrow"><label>Account</label><select id="ei-acc-${i.id}">${accOpts()}</select></div></div>
         <div style="display:flex;gap:0.5rem;margin-top:0.5rem"><button class="btn btn-primary btn-sm" onclick="saveEditIncome(${i.id})">Save</button><button class="btn btn-outline btn-sm" onclick="cancelEditIncome()">Cancel</button></div>
       </div>`;
@@ -1120,7 +1129,8 @@ function renderSplitRows(){
 function addExpense(){
   const name=$('exp-name').value.trim();
   const amount=parseFloat($('exp-amount').value);
-  if(!name||isNaN(amount)||amount<=0) return;
+  if(!name){toast('Type a name for the expense first');$('exp-name').focus();return}
+  if(isNaN(amount)||amount<=0){toast('Enter an amount above 0');$('exp-amount').focus();return}
   const expId=Date.now();
   const accName=$('exp-account').value;
   const splitToggle=document.getElementById('exp-split-toggle');
@@ -1174,7 +1184,7 @@ function renderExpenses(){
     const ds=dateStr(e);
     if(editingExpense===e.id){
       return `<div class="card card-editing">
-        <div class="form-row"><div><label>Expense</label><input id="ee-name-${e.id}" value="${esc(e.name)}"></div><div><label>Amount (£)</label><input id="ee-amt-${e.id}" type="number" step="0.01" value="${e.amount}"></div></div>
+        <div class="form-row"><div><label>Expense</label><input id="ee-name-${e.id}" value="${esc(e.name)}"></div><div><label>Amount (${curSym()})</label><input id="ee-amt-${e.id}" type="number" step="0.01" value="${e.amount}"></div></div>
         <div class="form-row"><div class="narrow"><label>Category</label><select id="ee-cat-${e.id}">${catOpts(e.category||'')}</select></div><div class="narrow"><label>Frequency</label><select id="ee-freq-${e.id}">${freqOpts(e.freq)}</select></div><div class="narrow"><label>Month</label><select id="ee-month-${e.id}">${monthOpts(e.month||0)}</select></div><div class="narrow"><label>Day</label><select id="ee-day-${e.id}">${dayOpts()}</select></div><div class="narrow"><label>Account</label><select id="ee-acc-${e.id}">${accOpts()}</select></div></div>
         <div style="display:flex;gap:0.5rem;margin-top:0.5rem"><button class="btn btn-primary btn-sm" onclick="saveEditExpense(${e.id})">Save</button><button class="btn btn-outline btn-sm" onclick="cancelEditExpense()">Cancel</button></div>
       </div>`;
@@ -1506,9 +1516,10 @@ function renderTransfers(){
 }
 
 // Enter keys
-$('acc-name').addEventListener('keydown',e=>{if(e.key==='Enter')addAccount()});
-['inc-name','inc-amount'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')addIncome()}));
-['exp-name','exp-amount'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')addExpense()}));
+function acPicking(el){return !!(el.parentNode&&el.parentNode.querySelector('.ac-list.show .ac-item.active'))}
+$('acc-name').addEventListener('keydown',e=>{if(e.key==='Enter'&&!acPicking(e.target))addAccount()});
+['inc-name','inc-amount'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&!acPicking(e.target))addIncome()}));
+['exp-name','exp-amount'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&!acPicking(e.target))addExpense()}));
 $('alloc-amount').addEventListener('keydown',e=>{if(e.key==='Enter')addAllocation()});
 $('xfer-amount').addEventListener('keydown',e=>{if(e.key==='Enter')addTransfer()});
 $('maaser-rate').addEventListener('keydown',e=>{if(e.key==='Enter')saveMaaserRate()});
@@ -1518,7 +1529,22 @@ var acLib=[];
 function loadAcLib(){try{acLib=JSON.parse(localStorage.getItem('cfp-ac'))||[]}catch(e){acLib=[]}}
 function saveAcLib(){try{localStorage.setItem('cfp-ac',JSON.stringify(acLib))}catch(e){}}
 function acAdd(val){val=val.trim();if(!val||val.length<2)return;if(!acLib.includes(val)){acLib.push(val);saveAcLib()}}
-function setupAc(input){
+const BANK_LIST=["Barclays", "Barclaycard", "Barclays Business", "HSBC", "HSBC UK", "HSBC Global Money", "first direct", "M&S Bank", "Lloyds Bank", "Lloyds Business", "Halifax", "Bank of Scotland", "NatWest", "NatWest Business", "Royal Bank of Scotland", "Ulster Bank", "Coutts", "Adam & Company", "Santander", "Santander Cahoot", "Cater Allen", "TSB", "Nationwide", "Nationwide Building Society", "Virgin Money", "Clydesdale Bank", "Yorkshire Bank", "Co-operative Bank", "The Co-operative Bank", "Metro Bank", "Danske Bank", "First Trust Bank", "Bank of Ireland", "AIB", "Allied Irish Bank", "Tesco Bank", "Sainsbury's Bank", "Post Office Money", "Post Office Card Account", "Monzo", "Monzo Business", "Monzo Flex", "Monzo Savings", "Starling", "Starling Bank", "Starling Business", "Revolut", "Revolut Business", "Revolut Plus", "Revolut Premium", "Revolut Metal", "Revolut Ultra", "Chase", "Chase UK", "Wise", "Wise Business", "Monese", "Kroo", "Zopa", "Zopa Bank", "Atom Bank", "Tandem Bank", "Zempler Bank", "Cashplus", "Tide", "Mettle", "ANNA Money", "Countingup", "Cynergy Bank", "Allica Bank", "OakNorth Bank", "Shawbrook Bank", "Aldermore", "Paragon Bank", "Secure Trust Bank", "Close Brothers", "Charter Savings Bank", "OneSavings Bank", "Kent Reliance", "Julian Hodge Bank", "Hampshire Trust Bank", "Handelsbanken", "Investec", "Triodos Bank", "Ecology Building Society", "Al Rayan Bank", "Standard Chartered", "Citibank", "Citi", "JPMorgan", "Goldman Sachs", "Marcus by Goldman Sachs", "Ikano Bank", "Vanquis Bank", "Moneybox", "Plum", "Chip", "Emma", "Curve", "Currensea", "Pockit", "Osper", "gohenry", "RoosterMoney", "Nimbl", "Suits Me", "Soldo", "Pleo", "SumUp", "Monument Bank", "Recognise Bank", "Perenna", "Oxbury Bank", "Unity Trust Bank", "Weatherbys", "C. Hoare & Co", "Arbuthnot Latham", "Brown Shipley", "Schroders", "Rathbones", "Bank of Baroda", "Bank of China", "State Bank of India", "ICICI Bank", "Habib Bank", "United Bank UK", "Lloyds Platinum", "Credit Union", "Leeds Building Society", "Yorkshire Building Society", "Coventry Building Society", "Skipton Building Society", "Principality Building Society", "Newcastle Building Society", "West Bromwich Building Society", "Nottingham Building Society", "Cumberland Building Society", "National Counties Building Society", "Progressive Building Society", "Cambridge Building Society", "Monmouthshire Building Society", "Newbury Building Society", "Saffron Building Society", "Furness Building Society", "Leek United Building Society", "Darlington Building Society", "Suffolk Building Society", "Scottish Building Society", "Market Harborough Building Society", "Hinckley & Rugby Building Society", "Marsden Building Society", "Melton Building Society", "Swansea Building Society", "Tipton & Coseley Building Society", "Dudley Building Society", "Loughborough Building Society", "Mansfield Building Society", "Hanley Economic Building Society", "Vernon Building Society", "Chorley & District Building Society", "Harpenden Building Society", "Bath Building Society", "Teachers Building Society", "Buckinghamshire Building Society", "Stafford Railway Building Society", "Beverley Building Society", "Earl Shilton Building Society", "Penrith Building Society", "American Express", "Amex", "Aqua", "Asda Money", "Asos Card", "Capital One", "Fluid", "Jaja", "John Lewis Finance", "Marbles", "MBNA", "PayPal Credit", "PayPal", "Thimbl", "Yonder", "Zable", "Amazon Credit Card", "British Airways Amex", "Tesco Clubcard Credit Card", "Sainsbury's Nectar Card", "Argos Card", "Very", "Littlewoods", "Next Pay", "Klarna", "Clearpay", "Laybuy", "NewDay", "Barclaycard Platinum", "Virgin Atlantic Credit Card", "Vanquis", "Barclaycard Avios", "Hargreaves Lansdown", "Trading 212", "Freetrade", "Vanguard", "Nutmeg", "InvestEngine", "AJ Bell", "Interactive Investor", "Premium Bonds NS&I", "NS&I", "Cash ISA", "Stocks & Shares ISA", "Lifetime ISA", "Savings", "Current Account", "Joint Account", "Business Account", "Cash", "Wallet", "Credit Card", "Debit Card"];
+function bankMatches(q){
+  q=q.toLowerCase();
+  const starts=[],wordStart=[],inside=[];
+  BANK_LIST.forEach(b=>{const l=b.toLowerCase();
+    if(l.startsWith(q))starts.push(b);
+    else if(l.split(/[\s&'-]+/).some(w=>w.startsWith(q)))wordStart.push(b);
+    else if(l.includes(q))inside.push(b)});
+  return starts.concat(wordStart,inside);
+}
+function canonBank(name){
+  const l=name.trim().toLowerCase();
+  const own=accounts.find(a=>a.name.toLowerCase()===l);if(own)return own.name;
+  return BANK_LIST.find(b=>b.toLowerCase()===l)||name.trim();
+}
+function setupAc(input,useBanks){
   const wrap=document.createElement('div');wrap.className='ac-wrap';
   input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
   const list=document.createElement('div');list.className='ac-list';wrap.appendChild(list);
@@ -1526,7 +1552,11 @@ function setupAc(input){
   function show(){
     const q=input.value.trim().toLowerCase();
     if(q.length<1){list.classList.remove('show');return}
-    const hits=acLib.filter(w=>w.toLowerCase().includes(q)&&w.toLowerCase()!==q).slice(0,6);
+    let hits;
+    if(useBanks){
+      const have=new Set(accounts.map(a=>a.name.toLowerCase()));
+      hits=bankMatches(q).filter(b=>b.toLowerCase()!==q&&!have.has(b.toLowerCase())).slice(0,8);
+    }else hits=acLib.filter(w=>w.toLowerCase().includes(q)&&w.toLowerCase()!==q).slice(0,6);
     if(!hits.length){list.classList.remove('show');return}
     idx=-1;
     list.innerHTML=hits.map(h=>'<div class="ac-item">'+esc(h)+'</div>').join('');
@@ -1543,7 +1573,8 @@ function setupAc(input){
     if(!items.length||!list.classList.contains('show'))return;
     if(e.key==='ArrowDown'){e.preventDefault();idx=Math.min(idx+1,items.length-1);items.forEach((el,i)=>el.classList.toggle('active',i===idx))}
     else if(e.key==='ArrowUp'){e.preventDefault();idx=Math.max(idx-1,0);items.forEach((el,i)=>el.classList.toggle('active',i===idx))}
-    else if(e.key==='Enter'&&idx>=0){e.preventDefault();input.value=items[idx].textContent;list.classList.remove('show')}
+    else if((e.key==='Enter'||e.key==='Tab')&&idx>=0){e.preventDefault();input.value=items[idx].textContent;list.classList.remove('show');if(e.key==='Tab'&&useBanks&&input.id==='acc-name')addAccount()}
+    else if(e.key==='Escape'){list.classList.remove('show')}
   });
 }
 
@@ -1559,7 +1590,7 @@ renderMaaserToggle();
 // Seed autocomplete from existing data
 accounts.forEach(a=>acAdd(a.name));incomes.forEach(i=>acAdd(i.name));expenses.forEach(e=>acAdd(e.name));transfers.forEach(t=>{if(t.note)acAdd(t.note)});
 renderAccounts(); refreshAccDDs(); renderIncomes(); renderExpenses();
-['acc-name','inc-name','exp-name','xfer-note'].forEach(id=>{const el=$(id);if(el)setupAc(el)});
+['acc-name','inc-name','exp-name','xfer-note'].forEach(id=>{const el=$(id);if(el)setupAc(el,id==='acc-name')});
 updateTabBadges();updateLastSaved();updateKpis();
 applyAppearance();applyDefaultFreq();
 {const r0=applySplit();if(r0)tabEffects(r0)}
