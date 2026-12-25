@@ -51,8 +51,8 @@
     font-variant-numeric: tabular-nums;
     font-size: 14px;
   }
-  .inner { max-width: var(--page-w, 960px); margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }
-  .page { max-width: var(--page-w, 960px); margin: 0 auto; padding: 1rem max(16px, env(safe-area-inset-right, 0px)) 0; box-sizing: border-box; }
+  .inner { max-width: var(--page-w, clamp(1120px, 72vw, 1400px)); margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }
+  .page { max-width: var(--page-w, clamp(1120px, 72vw, 1400px)); margin: 0 auto; padding: 1rem max(16px, env(safe-area-inset-right, 0px)) 0; box-sizing: border-box; }
   .app-header {
     padding: 1.1rem 0 1.2rem; margin: 0;
     background: linear-gradient(135deg, var(--accent) 0%, var(--accent2, var(--purple)) 100%);
@@ -261,6 +261,21 @@
   .tabs-underline .tab{border-radius:0;border-bottom:3px solid transparent;padding-bottom:0.45rem}
   .tabs-underline .tab.active{background:none;box-shadow:none;color:var(--accent);border-bottom-color:var(--accent)}
   .tabs-underline .tab.active .tab-badge{background:var(--accent-light);color:var(--accent)}
+  /* ===== Room to breathe on laptops and desktops ===== */
+  @media (min-width:1000px){
+    html{font-size:17px}
+    .app-header{padding:1.5rem 0 1.6rem}
+    .hdr-slim .app-header{padding:0.7rem 0}
+    .tab{padding:0.6rem 1.15rem;font-size:0.86rem}
+    .tabs-wrap{padding:0.7rem 0}
+    .page{padding-top:1.6rem}
+    .card{padding:1.05rem 1.35rem;margin-bottom:0.85rem}
+    .form-row{gap:1rem}
+    .panel>div[style*="margin-bottom:1rem"]{padding:1.4rem 1.5rem!important}
+    .backup-bar{padding:0.75rem 0!important}
+    .page{padding-bottom:6.5rem}
+  }
+  @media (min-width:1700px){html{font-size:18px}}
   /* ===== Centering ===== */
   .app-header .inner{position:relative;text-align:center}
   .app-header .inner>div{justify-content:center!important}
@@ -593,12 +608,12 @@ function applyAppearance(st){
   const a=ACCENTS[st.accent];
   if(a){root.style.setProperty('--accent',a[0]);root.style.setProperty('--accent2',a[1]);root.style.setProperty('--accent-light','color-mix(in srgb, '+a[0]+' 14%, var(--surface))')}
   else{['--accent','--accent2','--accent-light'].forEach(k=>root.style.removeProperty(k))}
-  root.style.fontSize={small:'14px',large:'17px'}[st.textSize]||'';
+  root.style.fontSize={small:'14px',large:'18px'}[st.textSize]||'';
   const f=FONTS[st.fontStyle];
   if(f){root.style.setProperty('--font-body',f);root.style.setProperty('--font-display',f)}else{root.style.removeProperty('--font-body');root.style.removeProperty('--font-display')}
   const rd={sharp:'4px',round:'20px'}[st.radius];
   if(rd)root.style.setProperty('--radius',rd);else root.style.removeProperty('--radius');
-  const w={wide:'1200px',full:'none'}[st.pageWidth];
+  const w={wide:'1560px',full:'none'}[st.pageWidth];
   if(w)root.style.setProperty('--page-w',w);else root.style.removeProperty('--page-w');
   const bc=document.body.classList;
   bc.toggle('compact',st.density==='compact');
