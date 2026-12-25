@@ -766,14 +766,14 @@ function renderSettingsPage(){
     hc('Handy things to know',`<ul><li>Press the <b>✎ pencil</b> on a card to change it. Press the <b>✕</b> to delete it.</li><li>If you delete by mistake, press <b>Undo</b> straight away. It shows at the bottom for a few seconds.</li><li>Use the <b>search box</b> to find things. Press the <b>/</b> key to jump into it.</li><li>The <b>Sort</b> buttons put the list in a different order.</li><li>Weekly amounts are turned into a monthly amount so everything can be added up fairly.</li><li><b>One-off</b> means it only happens once. <b>Recurring</b> means it repeats on its own.</li><li>One bill covers two things? Tick <b>Split across categories</b> when adding an expense.</li></ul>`)+
     hc('Keep your money info safe',`<ul><li>Your info is saved <b>in this web browser only</b>. It is not on the internet.</li><li>Press <b>Export</b> (bottom of the screen) now and then. It saves a backup file.</li><li>To put your info back, or move it to another device, press <b>Import</b> and pick that file.</li><li><b>Report</b> makes a page you can print.</li><li><b>Clear</b> deletes everything. It always asks you first.</li></ul>`)+
     hc('Make it yours',`<ul><li><b>Appearance:</b> pick a colour, light or dark, and bigger or smaller text.</li><li><b>Numbers &amp; dates:</b> choose your currency (£, $, €…).</li><li><b>Hide amounts:</b> hides the money while someone is looking at your screen.</li><li><b>Summary page:</b> choose what you see on the Summary tab.</li><li><b>Split screen:</b> see two tabs next to each other (big screens only).</li></ul><p>Every change saves by itself. <b>Reset all settings</b> (in Data) puts everything back.</p>`)+
-    hc('Questions people ask',`<dl><dt>Can I use it on my phone?</dt><dd>Yes. On a phone, tap the little gear at the top to open Settings.</dd><dt>Will my phone and computer show the same info?</dt><dd>Not automatically. Each device keeps its own. Use Export on one and Import on the other.</dd><dt>I cleared my browser and my info is gone.</dt><dd>Press Import and choose your last backup file. That is why backups matter.</dd><dt>Something looks wrong.</dt><dd>Refresh the page. If it is still wrong, use <b>Reset all settings</b> in Data. Your money info is not touched.</dd></dl>`);
+    hc('Questions people ask',`<dl><dt>Can I have two accounts at the same bank?</dt><dd>Yes. Type the bank name again and press Add. The second one is called "Barclays 2" so you can tell them apart. Or type your own names, like "Barclays Current" and "Barclays Savings".</dd><dt>Do I need the internet to use it?</dt><dd>Only to open the page. Once it is open, everything works with no internet: adding, editing, totals, charts and backups.</dd><dt>My internet dropped while I was working.</dt><dd>Keep going. Your info is saved on your computer, not online, so nothing is lost.</dd><dt>Can I open it when I am offline?</dt><dd>Not always. A browser may not load the page with no connection. To be safe, open the page while online, then press <b>Ctrl+S</b> to save a copy on your computer. You can open that copy any time. It keeps its own info, so use <b>Export</b> and <b>Import</b> to move your info between the online page and the saved copy.</dd><dt>Will two computers show the same info?</dt><dd>Not automatically. Each computer keeps its own. Use Export on one and Import on the other.</dd><dt>I cleared my browser and my info is gone.</dt><dd>Press Import and choose your last backup file. That is why backups matter.</dd><dt>I used a private (incognito) window and my info vanished.</dt><dd>Private windows forget everything when closed. Use a normal window, and keep a backup.</dd><dt>Something looks wrong.</dt><dd>Refresh the page with <b>Ctrl+Shift+R</b>. If it is still wrong, use <b>Reset all settings</b> in Data. Your money info is not touched.</dd></dl>`);
   const secs=[
    ['help','📖','How to use',helpHtml],
    ['split','🪟','Split screen',
-     card('See two tabs at once','Pick two tabs and they sit side by side. For example Accounts on the left and Income on the right. Works on laptop and desktop screens.',
+     card('See two tabs at once','Pick two tabs and they sit side by side. For example Accounts on the left and Income on the right. Works best on a laptop or desktop screen.',
        sRow('Split screen','Turn it on or off',tog('set-split',s.splitOn===true))+
        sRow('Right-hand tab','Shown on the right. The tab you click at the top shows on the left.',sel('set-splitright',s.splitRight,SPLIT_TABS.map(x=>[x[0],x[1]]),150)))+
-     card('Tips','',`<div class="help-body"><ul><li>Click any tab in the top bar to change the <b>left</b> side.</li><li>Use the small menu at the top of the <b>right</b> side to change it.</li><li>On phones and small windows the split is switched off by itself.</li></ul></div>`)],
+     card('Tips','',`<div class="help-body"><ul><li>Click any tab in the top bar to change the <b>left</b> side.</li><li>Use the small menu at the top of the <b>right</b> side to change it.</li><li>If you make the window narrow, the split switches off by itself and shows one tab.</li></ul></div>`)],
    ['look','🎨','Appearance',
      card('Theme &amp; colour','Changes apply straight away and are saved automatically.',
        sRow('Theme','Light, dark, or follow your device',sel('set-theme',s.darkMode,[['auto','Auto'],['light','Light'],['dark','Dark']]))+
@@ -970,11 +970,15 @@ function addAccount(){
   let name=$('acc-name').value.trim();
   if(!name){toast('Type an account name first');$('acc-name').focus();return}
   name=canonBank(name);
-  if(accounts.some(a=>a.name.toLowerCase()===name.toLowerCase())){toast('You already have an account called "'+name+'"');$('acc-name').focus();return}
+  let note='';
+  if(accounts.some(a=>a.name.toLowerCase()===name.toLowerCase())){
+    let n=2;while(accounts.some(a=>a.name.toLowerCase()===(name+' '+n).toLowerCase()))n++;
+    name=name+' '+n;note=' — you already had one, so this one is called "'+name+'"';
+  }
   accounts.push({id:Date.now(),name});
   acAdd(name);
   $('acc-name').value=''; $('acc-name').focus();
-  save(); renderAccounts(); toast('Account added');
+  save(); renderAccounts(); toast('Account added'+note);
 }
 function removeAccount(id){const removed=accounts.find(a=>a.id===id);showModal('Delete this account?',()=>{accounts=accounts.filter(a=>a.id!==id);save();renderAccounts();toast('Account deleted',()=>{accounts.push(removed);save();renderAccounts()})},true)}
 var expandedAccount=null;
@@ -1583,8 +1587,7 @@ function setupAc(input,useBanks){
     if(q.length<1){list.classList.remove('show');return}
     let hits;
     if(useBanks){
-      const have=new Set(accounts.map(a=>a.name.toLowerCase()));
-      hits=bankMatches(q).filter(b=>b.toLowerCase()!==q&&!have.has(b.toLowerCase())).slice(0,8);
+      hits=bankMatches(q).filter(b=>b.toLowerCase()!==q).slice(0,8);
     }else hits=acLib.filter(w=>w.toLowerCase().includes(q)&&w.toLowerCase()!==q).slice(0,6);
     if(!hits.length){list.classList.remove('show');return}
     idx=-1;
