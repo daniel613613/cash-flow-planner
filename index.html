@@ -224,6 +224,29 @@
   .compact .card{padding:0.5rem 0.75rem!important}
   .compact .avatar{width:30px;height:30px;font-size:0.8rem;margin-right:0.6rem}
   .set-input{max-width:170px}
+  .no-anim *,.no-anim *::before,.no-anim *::after{animation:none!important;transition:none!important}
+  .no-avatars .avatar{display:none}
+  .no-backup .backup-bar{display:none}
+  .set-page{position:fixed;inset:0;z-index:1000;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;animation:fadeIn 0.15s ease}
+  .set-top{display:flex;align-items:center;gap:0.6rem;padding:0.7rem 1.25rem;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,0.05)}
+  .set-top h2{margin:0 0 0 0.4rem;font-family:var(--font-display);font-size:1.15rem;display:flex;align-items:center;gap:0.5rem}
+  .set-scroll{flex:1;overflow-y:auto}
+  .set-wrap{max-width:980px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:1.5rem;padding:1.25rem 1rem 3rem}
+  .set-nav{position:sticky;top:1.25rem;align-self:start;display:flex;flex-direction:column;gap:2px}
+  .set-nav button{display:flex;align-items:center;gap:0.65rem;width:100%;text-align:left;padding:0.6rem 0.8rem;border:none;background:none;border-radius:10px;font:inherit;font-size:0.9rem;font-weight:600;color:var(--fg-dim);cursor:pointer}
+  .set-nav button:hover{background:var(--surface)}
+  .set-nav button.on{background:var(--accent-light);color:var(--accent)}
+  .set-sec{display:none}.set-sec.on{display:block}
+  .set-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem;margin-bottom:1rem;box-shadow:var(--shadow-sm)}
+  .set-card h3{margin:0 0 0.15rem;font-family:var(--font-display);font-size:1.05rem}
+  .set-sub{color:var(--fg-dim);font-size:0.8rem;margin-bottom:0.6rem}
+  .set-row{display:flex;justify-content:space-between;align-items:center;gap:0.75rem;padding:0.75rem 0;border-top:1px solid var(--border)}
+  .set-card h3+.set-row,.set-sub+.set-row{margin-top:0.4rem}
+  @media (max-width:760px){
+    .set-wrap{grid-template-columns:1fr;gap:0.75rem}
+    .set-nav{position:sticky;top:0;z-index:2;flex-direction:row;overflow-x:auto;background:var(--bg);padding:0.4rem 0}
+    .set-nav button{width:auto;white-space:nowrap;padding:0.5rem 0.7rem}
+  }
   /* ===== Centering ===== */
   .app-header .inner{position:relative;text-align:center}
   .app-header .inner>div{justify-content:center!important}
@@ -497,6 +520,7 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
   document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
   t.classList.add('active');
+  try{localStorage.setItem('cfp-lasttab',t.dataset.tab)}catch(e){}
   $('panel-'+t.dataset.tab).classList.add('active');
   if(t.dataset.tab==='income'||t.dataset.tab==='expenses') refreshAccDDs();
   if(t.dataset.tab==='transfers') refreshTransferDDs();
@@ -537,19 +561,31 @@ function load(){
 }
 
 const DEFAULT_SETTINGS={currency:'£',darkMode:'auto',sepThousands:true,showBadges:true,confirmDelete:true,dateFormat:'ordinal',defaultFreq:'monthly',
-  accent:'blue',textSize:'normal',pageWidth:'standard',density:'comfortable',showPence:true,showKpi:false,appName:'',showSubtitle:true,showDate:true,startTab:'accounts',defaultSort:'added'};
+  accent:'blue',textSize:'normal',pageWidth:'standard',density:'comfortable',showPence:true,showKpi:false,appName:'',showSubtitle:true,showDate:true,startTab:'accounts',defaultSort:'added',
+  fontStyle:'default',radius:'normal',animations:true,stickyTabs:true,showAvatars:true,showBackup:true,chartMonths:6,currencyPos:'before',weeklyMode:'exact'};
 let _settings=Object.assign({},DEFAULT_SETTINGS);
 let _categories=['Car','Credit Cards','Food & Consumables','Loans','Savings','Subscriptions','Utilities','Other'];
 const ACCENTS={blue:null,purple:['#7048e8','#c2255c'],green:['#2b8a3e','#0c8599'],teal:['#0c8599','#3b5bdb'],orange:['#e8590c','#f08c00'],red:['#c92a2a','#d6336c']};
+const FONTS={system:'-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif',serif:'Georgia,"Times New Roman",serif'};
 function applyAppearance(st){
   st=st||_settings;const root=document.documentElement;
+  if(st.darkMode&&st.darkMode!=='auto')root.setAttribute('data-theme',st.darkMode);else root.removeAttribute('data-theme');
   const a=ACCENTS[st.accent];
   if(a){root.style.setProperty('--accent',a[0]);root.style.setProperty('--accent2',a[1]);root.style.setProperty('--accent-light','color-mix(in srgb, '+a[0]+' 14%, var(--surface))')}
   else{['--accent','--accent2','--accent-light'].forEach(k=>root.style.removeProperty(k))}
   root.style.fontSize={small:'14px',large:'17px'}[st.textSize]||'';
+  const f=FONTS[st.fontStyle];
+  if(f){root.style.setProperty('--font-body',f);root.style.setProperty('--font-display',f)}else{root.style.removeProperty('--font-body');root.style.removeProperty('--font-display')}
+  const rd={sharp:'4px',round:'20px'}[st.radius];
+  if(rd)root.style.setProperty('--radius',rd);else root.style.removeProperty('--radius');
   const w={wide:'1200px',full:'none'}[st.pageWidth];
   if(w)root.style.setProperty('--page-w',w);else root.style.removeProperty('--page-w');
-  document.body.classList.toggle('compact',st.density==='compact');
+  const bc=document.body.classList;
+  bc.toggle('compact',st.density==='compact');
+  bc.toggle('no-anim',st.animations===false);
+  bc.toggle('no-avatars',st.showAvatars===false);
+  bc.toggle('no-backup',st.showBackup===false);
+  const tw=document.querySelector('.tabs-wrap');if(tw)tw.style.position=st.stickyTabs===false?'static':'';
   const k=document.getElementById('kpi-strip');if(k)k.style.display=st.showKpi===true?'grid':'none';
   const sub=document.getElementById('app-subtitle');if(sub)sub.style.display=st.showSubtitle===false?'none':'';
   const hd=document.getElementById('hdr-date');if(hd)hd.style.display=st.showDate===false?'none':'';
@@ -558,92 +594,115 @@ function applyAppearance(st){
 }
 function applyDefaultFreq(){['inc-freq','exp-freq'].forEach(id=>{const e=document.getElementById(id);if(e&&_settings.defaultFreq)e.value=_settings.defaultFreq})}
 function applyDefaultSort(){const v=_settings.defaultSort||'added';sortAccounts=sortMaaser=sortIncome=sortExpenses=sortTransfers=sortAlloc=sortSummary=v}
-function sRow(label,desc,inp){return `<div style="margin-bottom:0.9rem"><div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem"><div style="flex:1"><div style="font-size:0.85rem;font-weight:600">${label}</div>${desc?'<div style="font-size:0.72rem;color:var(--fg-dim);margin-top:1px">'+desc+'</div>':''}</div>${inp}</div></div>`;}
+function sRow(label,desc,inp){return `<div class="set-row"><div style="flex:1;min-width:0"><div style="font-size:0.88rem;font-weight:600">${label}</div>${desc?'<div style="font-size:0.75rem;color:var(--fg-dim);margin-top:2px">'+desc+'</div>':''}</div>${inp}</div>`;}
 function pickAccent(k){
   window._pickedAccent=k;
   document.querySelectorAll('#settings-modal .swatch').forEach(b=>b.classList.toggle('on',b.dataset.accent===k));
-  applyAppearance(Object.assign({},_settings,{accent:k}));
+  previewSettings();
+}
+function readSettingsForm(){
+  const g=id=>document.getElementById(id);
+  return {darkMode:g('set-theme').value,accent:window._pickedAccent||_settings.accent||'blue',textSize:g('set-textsize').value,fontStyle:g('set-font').value,
+    radius:g('set-radius').value,density:g('set-density').value,animations:g('set-anim').checked,pageWidth:g('set-pagewidth').value,stickyTabs:g('set-sticky').checked,
+    showAvatars:g('set-avatars').checked,showBadges:g('set-badges').checked,showBackup:g('set-backup').checked,showKpi:g('set-kpi').checked,chartMonths:parseInt(g('set-chartm').value)||6,
+    appName:g('set-appname').value.trim(),showSubtitle:g('set-subtitle').checked,showDate:g('set-showdate').checked,
+    currency:g('set-currency').value,currencyPos:g('set-curpos').value,showPence:g('set-pence').checked,sepThousands:g('set-sep').checked,dateFormat:g('set-datefmt').value,weeklyMode:g('set-weekly').value,
+    startTab:g('set-starttab').value,defaultFreq:g('set-deffreq').value,defaultSort:g('set-defsort').value,confirmDelete:g('set-confirm').checked};
+}
+function previewSettings(){if(document.getElementById('settings-modal'))applyAppearance(Object.assign({},_settings,readSettingsForm()))}
+function setSecTab(id){
+  window._setSec=id;
+  document.querySelectorAll('#settings-modal .set-nav button').forEach(b=>b.classList.toggle('on',b.dataset.sec===id));
+  document.querySelectorAll('#settings-modal .set-sec').forEach(x=>x.classList.toggle('on',x.id==='sec-'+id));
+  const sc=document.querySelector('#settings-modal .set-scroll');if(sc)sc.scrollTop=0;
 }
 function openSettings(){
+  if(document.getElementById('settings-modal'))return;
   const s=Object.assign({},DEFAULT_SETTINGS,_settings);
   window._pickedAccent=null;
   const gear=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
   const tog=(id,chk)=>`<label class="toggle"><input type="checkbox" id="${id}"${chk?' checked':''}><span class="slider"></span></label>`;
-  const sel=(id,val,opts,w)=>`<select id="${id}" style="max-width:${w||140}px">${opts.map(o=>`<option value="${o[0]}"${val===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>`;
-  const sep2=`<div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--fg-dim);margin:1rem 0 0.5rem;padding-bottom:0.3rem;border-bottom:1px solid var(--border)">`;
+  const sel=(id,val,opts,w)=>`<select id="${id}" style="max-width:${w||150}px">${opts.map(o=>`<option value="${o[0]}"${String(val)===String(o[0])?' selected':''}>${o[1]}</option>`).join('')}</select>`;
+  const card=(title,sub,rows)=>`<div class="set-card"><h3>${title}</h3>${sub?'<div class="set-sub">'+sub+'</div>':''}${rows}</div>`;
   const swatches=Object.keys(ACCENTS).map(k=>`<button type="button" class="swatch${s.accent===k?' on':''}" data-accent="${k}" title="${k}" style="background:${ACCENTS[k]?ACCENTS[k][0]:'#3b5bdb'}" onclick="pickAccent('${k}')"></button>`).join('');
-  const mr=maaserRate;
-  const html=`<div class="modal-overlay" id="settings-modal" onclick="if(event.target.id==='settings-modal')closeSettings()">
-    <div class="modal-box" style="max-width:460px;max-height:88vh;overflow-y:auto">
-      <h2 style="margin:0 0 1.1rem;font-family:var(--font-display);font-size:1.1rem;display:flex;align-items:center;gap:0.5rem">${gear} Settings</h2>
-      ${sep2}Look &amp; feel</div>
-      ${sRow('Appearance','',sel('set-theme',s.darkMode,[['auto','Auto'],['light','Light'],['dark','Dark']]))}
-      ${sRow('Accent colour','Buttons, header and highlights',`<div style="display:flex;align-items:center">${swatches}</div>`)}
-      ${sRow('Text size','',sel('set-textsize',s.textSize,[['small','Small'],['normal','Normal'],['large','Large']],120))}
-      ${sRow('Page width','How wide the app is on a big screen',sel('set-pagewidth',s.pageWidth,[['standard','Standard'],['wide','Wide'],['full','Full width']],120))}
-      ${sRow('Card size','Compact fits more on screen',sel('set-density',s.density,[['comfortable','Comfortable'],['compact','Compact']],130))}
-      ${sRow('Frequency badges','Colour badges on each card',tog('set-badges',s.showBadges!==false))}
-      ${sep2}Header</div>
-      ${sRow('App name','Leave empty for the default',`<input id="set-appname" class="set-input" maxlength="40" placeholder="Cash Flow Planner" value="${esc(s.appName||'')}">`)}
-      ${sRow('Show subtitle','',tog('set-subtitle',s.showSubtitle!==false))}
-      ${sRow("Show today's date",'',tog('set-showdate',s.showDate!==false))}
-      ${sRow('Show totals strip','Four total boxes above every tab',tog('set-kpi',s.showKpi===true))}
-      ${sep2}Numbers &amp; dates</div>
-      ${sRow('Currency','',sel('set-currency',s.currency,[['£','£ Pound'],['$','$ Dollar'],['€','€ Euro'],['₪','₪ Shekel'],['¥','¥ Yen'],['CHF ','CHF Franc'],['₹','₹ Rupee']],130))}
-      ${sRow('Show pence','£1,234.50 or £1,235',tog('set-pence',s.showPence!==false))}
-      ${sRow('Thousand separators','e.g. £1,234',tog('set-sep',s.sepThousands!==false))}
-      ${sRow('Date format','How days are displayed',sel('set-datefmt',s.dateFormat,[['ordinal','1st, 2nd…'],['numeric','1, 2, 3…']],120))}
-      ${sep2}Ma'aser</div>
-      ${sRow("Ma'aser on by default","New income starts with Ma'aser",tog('set-maaser-default',maaserDefault))}
-      ${sRow('Default Ma\'aser %','For new income (existing keeps its own)',`<input id="set-mrate" type="number" min="0" max="100" step="0.1" value="${mr}" style="max-width:90px">`)}
-      ${sep2}Expense Categories</div>
-      <div id="set-cats-list" style="margin-bottom:0.5rem">${_categories.map((c,i)=>`<div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.3rem"><span style="flex:1;font-size:0.85rem">${esc(c)}</span><button class="btn btn-sm btn-danger" onclick="settingRemoveCat(${i})">✕</button></div>`).join('')}</div>
-      <div style="display:flex;gap:0.4rem;margin-bottom:0.5rem"><input id="set-newcat" placeholder="New category…" style="font-size:0.82rem"><button class="btn btn-primary btn-sm" onclick="settingAddCat()">+ Add</button></div>
-      ${sep2}Behaviour</div>
-      ${sRow('Open on tab','Which tab shows first',sel('set-starttab',s.startTab,[['accounts','Accounts'],['maaser',"Ma'aser"],['income','Income'],['expenses','Expenses'],['transfers','Transfers'],['allocate','Allocate'],['summary','Summary']],130))}
-      ${sRow('Default frequency','Pre-selected when adding items',sel('set-deffreq',s.defaultFreq,[['monthly','Monthly'],['weekly','Weekly'],['one-off','One-off'],['recurring','Recurring ↺']],130))}
-      ${sRow('Default sort','How lists are ordered',sel('set-defsort',s.defaultSort,[['added','Recent'],['alpha','A–Z'],['amount','Amount']],120))}
-      ${sRow('Confirm before delete','Ask before removing items',tog('set-confirm',s.confirmDelete!==false))}
-      ${sep2}Data</div>
-      <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.3rem">
-        <button class="btn btn-outline btn-sm" onclick="exportData()">⬇ Export backup</button>
-        <button class="btn btn-outline btn-sm" onclick="document.getElementById('import-file').click()">⬆ Import backup</button>
-        <button class="btn btn-outline btn-sm" onclick="resetSettings()">↺ Reset settings</button>
-      </div>
-      <div class="modal-btns" style="margin-top:1.1rem">
-        <button class="btn btn-outline" onclick="closeSettings()">Cancel</button>
-        <button class="btn btn-primary" onclick="saveSettings()">Save</button>
-      </div>
+  const catList=_categories.map((c,i)=>`<div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.3rem"><span style="flex:1;font-size:0.85rem">${esc(c)}</span><button class="btn btn-sm btn-danger" onclick="settingRemoveCat(${i})">✕</button></div>`).join('');
+  const secs=[
+   ['look','🎨','Appearance',
+     card('Theme &amp; colour','Changes show live. Press Save to keep them.',
+       sRow('Theme','Light, dark, or follow your device',sel('set-theme',s.darkMode,[['auto','Auto'],['light','Light'],['dark','Dark']]))+
+       sRow('Accent colour','Header, buttons and highlights',`<div style="display:flex;align-items:center">${swatches}</div>`))+
+     card('Text &amp; shape','',
+       sRow('Text size','',sel('set-textsize',s.textSize,[['small','Small'],['normal','Normal'],['large','Large']],130))+
+       sRow('Font style','',sel('set-font',s.fontStyle,[['default','Default'],['system','System'],['serif','Serif']],130))+
+       sRow('Corners','How round boxes and cards are',sel('set-radius',s.radius,[['sharp','Sharp'],['normal','Normal'],['round','Round']],130))+
+       sRow('Animations','Fades, slides and counting numbers',tog('set-anim',s.animations!==false)))],
+   ['layout','🧩','Layout',
+     card('Page','',
+       sRow('Page width','How wide the app is on a big screen',sel('set-pagewidth',s.pageWidth,[['standard','Standard'],['wide','Wide'],['full','Full width']],130))+
+       sRow('Card size','Compact fits more on screen',sel('set-density',s.density,[['comfortable','Comfortable'],['compact','Compact']],140))+
+       sRow('Keep tab bar at the top','Stays visible when you scroll',tog('set-sticky',s.stickyTabs!==false)))+
+     card('Show or hide','',
+       sRow('Letter badges','The coloured square on each card',tog('set-avatars',s.showAvatars!==false))+
+       sRow('Frequency badges','Monthly, weekly and so on',tog('set-badges',s.showBadges!==false))+
+       sRow('Totals strip','Four total boxes above every tab',tog('set-kpi',s.showKpi===true))+
+       sRow('Backup bar','Export, Import, Report and Clear at the bottom',tog('set-backup',s.showBackup!==false))+
+       sRow('Chart length','Months in the Summary chart',sel('set-chartm',s.chartMonths,[[3,'3 months'],[6,'6 months'],[12,'12 months']],130)))],
+   ['header','🏷️','Header',
+     card('Title &amp; details','',
+       sRow('App name','Leave empty for the default',`<input id="set-appname" class="set-input" maxlength="40" placeholder="Cash Flow Planner" value="${esc(s.appName||'')}">`)+
+       sRow('Subtitle','The line under the title',tog('set-subtitle',s.showSubtitle!==false))+
+       sRow("Today's date",'Shown next to the gear',tog('set-showdate',s.showDate!==false)))],
+   ['numbers','💷','Numbers &amp; dates',
+     card('Money','',
+       sRow('Currency','',sel('set-currency',s.currency,[['£','£ Pound'],['$','$ Dollar'],['€','€ Euro'],['₪','₪ Shekel'],['¥','¥ Yen'],['CHF ','CHF Franc'],['₹','₹ Rupee']],140))+
+       sRow('Symbol position','£100 or 100 £',sel('set-curpos',s.currencyPos,[['before','Before'],['after','After']],110))+
+       sRow('Show pence','£1,234.50 or £1,235',tog('set-pence',s.showPence!==false))+
+       sRow('Thousand separators','e.g. £1,234',tog('set-sep',s.sepThousands!==false))+
+       sRow('Weekly to monthly','How weekly amounts become monthly',sel('set-weekly',s.weeklyMode,[['exact','× 4.33 (52 ÷ 12)'],['four','× 4']],150)))+
+     card('Dates','',
+       sRow('Day format','How days are displayed',sel('set-datefmt',s.dateFormat,[['ordinal','1st, 2nd…'],['numeric','1, 2, 3…']],130)))],
+   ['maaser','✡️',"Ma'aser",
+     card("Ma'aser defaults",'',
+       sRow("Ma'aser on by default","New income starts with Ma'aser",tog('set-maaser-default',maaserDefault))+
+       sRow("Default Ma'aser %",'For new income (existing keeps its own)',`<input id="set-mrate" type="number" min="0" max="100" step="0.1" value="${maaserRate}" style="max-width:90px">`))],
+   ['cats','🗂️','Categories',
+     card('Expense categories','These appear in the Category list when adding an expense.',
+       `<div id="set-cats-list" style="margin-bottom:0.6rem">${catList}</div><div style="display:flex;gap:0.4rem"><input id="set-newcat" placeholder="New category…" style="font-size:0.85rem"><button class="btn btn-primary btn-sm" onclick="settingAddCat()">+ Add</button></div>`)],
+   ['behave','⚙️','Behaviour',
+     card('When adding and browsing','',
+       sRow('Open on tab','Which tab shows first',sel('set-starttab',s.startTab,[['last','Last used'],['accounts','Accounts'],['maaser',"Ma'aser"],['income','Income'],['expenses','Expenses'],['transfers','Transfers'],['allocate','Allocate'],['summary','Summary']],140))+
+       sRow('Default frequency','Pre-selected when adding items',sel('set-deffreq',s.defaultFreq,[['monthly','Monthly'],['weekly','Weekly'],['one-off','One-off'],['recurring','Recurring ↺']],140))+
+       sRow('Default sort','How lists are ordered',sel('set-defsort',s.defaultSort,[['added','Recent'],['alpha','A–Z'],['amount','Amount']],130))+
+       sRow('Confirm before delete','Ask before removing items',tog('set-confirm',s.confirmDelete!==false)))],
+   ['data','💾','Data',
+     card('Your data',`Stored in this browser only: ${accounts.length} account${accounts.length!==1?'s':''}, ${incomes.length} income, ${expenses.length} expense${expenses.length!==1?'s':''}, ${transfers.length} transfer${transfers.length!==1?'s':''}.`,
+       `<div style="display:flex;gap:0.5rem;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="exportData()">⬇ Export backup</button><button class="btn btn-outline btn-sm" onclick="document.getElementById('import-file').click()">⬆ Import backup</button></div>`)+
+     card('Reset','Puts every setting back to how it started. Your accounts, income and expenses are not touched.',
+       `<button class="btn btn-outline btn-sm" onclick="resetSettings()">↺ Reset all settings</button>`)]
+  ];
+  const cur=window._setSec&&secs.some(x=>x[0]===window._setSec)?window._setSec:'look';
+  const html=`<div class="set-page" id="settings-modal" onchange="previewSettings()" oninput="previewSettings()">
+    <div class="set-top">
+      <button class="btn btn-outline btn-sm" onclick="closeSettings()">← Back</button>
+      <h2>${gear} Settings</h2>
+      <div style="flex:1"></div>
+      <button class="btn btn-outline btn-sm" onclick="closeSettings()">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="saveSettings()">Save</button>
     </div>
+    <div class="set-scroll"><div class="set-wrap">
+      <nav class="set-nav">${secs.map(x=>`<button type="button" class="${x[0]===cur?'on':''}" data-sec="${x[0]}" onclick="setSecTab('${x[0]}')"><span>${x[1]}</span>${x[2]}</button>`).join('')}</nav>
+      <div class="set-content">${secs.map(x=>`<div class="set-sec${x[0]===cur?' on':''}" id="sec-${x[0]}">${x[3]}</div>`).join('')}</div>
+    </div></div>
   </div>`;
   document.body.insertAdjacentHTML('beforeend',html);
+  document.body.style.overflow='hidden';
 }
-function closeSettings(){const m=document.getElementById('settings-modal');if(m)m.remove();applyAppearance()}
+function closeSettings(){const m=document.getElementById('settings-modal');if(m)m.remove();document.body.style.overflow='';applyAppearance()}
 function saveSettings(){
-  const g=id=>document.getElementById(id);
-  const dm=g('set-theme').value;
-  _settings.currency=g('set-currency').value; _settings.darkMode=dm;
-  _settings.sepThousands=g('set-sep').checked;
-  _settings.showBadges=g('set-badges').checked;
-  _settings.confirmDelete=g('set-confirm').checked;
-  _settings.dateFormat=g('set-datefmt').value;
-  _settings.defaultFreq=g('set-deffreq').value;
-  _settings.defaultSort=g('set-defsort').value;
-  _settings.startTab=g('set-starttab').value;
-  _settings.accent=window._pickedAccent||_settings.accent||'blue';
-  _settings.textSize=g('set-textsize').value;
-  _settings.pageWidth=g('set-pagewidth').value;
-  _settings.density=g('set-density').value;
-  _settings.showPence=g('set-pence').checked;
-  _settings.showKpi=g('set-kpi').checked;
-  _settings.showSubtitle=g('set-subtitle').checked;
-  _settings.showDate=g('set-showdate').checked;
-  _settings.appName=g('set-appname').value.trim();
-  maaserDefault=g('set-maaser-default').checked;
-  const mv=parseFloat(g('set-mrate').value);
+  Object.assign(_settings,readSettingsForm());
+  maaserDefault=document.getElementById('set-maaser-default').checked;
+  const mv=parseFloat(document.getElementById('set-mrate').value);
   if(!isNaN(mv)&&mv>=0&&mv<=100)maaserRate=mv;
-  if(dm==='auto') document.documentElement.removeAttribute('data-theme');
-  else document.documentElement.setAttribute('data-theme',dm);
   try{localStorage.setItem('cfp-settings',JSON.stringify(_settings));localStorage.setItem('cfp-cats',JSON.stringify(_categories))}catch(e){}
   applyDefaultSort();applyDefaultFreq();
   save(); closeSettings();
@@ -653,19 +712,20 @@ function saveSettings(){
 function resetSettings(){
   showModal('Reset all settings to their defaults? Your accounts, income and expenses are not touched.',()=>{
     _settings=Object.assign({},DEFAULT_SETTINGS);
-    document.documentElement.removeAttribute('data-theme');
     try{localStorage.setItem('cfp-settings',JSON.stringify(_settings))}catch(e){}
     applyDefaultSort();applyDefaultFreq();
     const m=document.getElementById('settings-modal');if(m)m.remove();
+    document.body.style.overflow='';
     applyAppearance();
     renderAccounts();renderIncomes();renderExpenses();renderMaaser();renderTransfers();renderAlloc();refreshSummary();
     toast('Settings reset');
   },true);
 }
 function loadSettings(){
-  try{const st=JSON.parse(localStorage.getItem('cfp-settings'));if(st){_settings=Object.assign({},DEFAULT_SETTINGS,st);if(_settings.darkMode&&_settings.darkMode!=='auto')document.documentElement.setAttribute('data-theme',_settings.darkMode)}}catch(e){}
+  try{const st=JSON.parse(localStorage.getItem('cfp-settings'));if(st)_settings=Object.assign({},DEFAULT_SETTINGS,st)}catch(e){}
   try{const c=JSON.parse(localStorage.getItem('cfp-cats'));if(Array.isArray(c)&&c.length)_categories=c}catch(e){}
   applyDefaultSort();
+  if(_settings.darkMode&&_settings.darkMode!=='auto')document.documentElement.setAttribute('data-theme',_settings.darkMode);
 }
 function settingAddCat(){
   const inp=document.getElementById('set-newcat');if(!inp)return;
@@ -697,8 +757,8 @@ function goToItem(tab,id){
   },100);
 }
 
-function fmt(n){const st=_settings||{};const c=st.currency||'£';const d=st.showPence===false?0:2;return c+Number(n).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:st.sepThousands!==false})}
-function monthlyEq(a,f){return f==='weekly'?a*52/12:a}
+function fmt(n){const st=_settings||{};const c=st.currency||'£';const d=st.showPence===false?0:2;const v=Number(n);const neg=v<0&&Math.abs(v)>=(d?0.005:0.5);const num=Math.abs(v).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:st.sepThousands!==false});return (neg?'-':'')+(st.currencyPos==='after'?num+' '+c.trim():c+num)}
+function monthlyEq(a,f){return f==='weekly'?a*((_settings&&_settings.weeklyMode==='four')?4:52/12):a}
 function maaserAmt(i){if(!i.maaser)return 0;if(i.maaserMode==='fixed'){return i.maaserFixed||0}const r=i.maaserRate!=null?i.maaserRate:maaserRate;return monthlyEq(i.amount,i.freq)*r/100}
 function availAfterM(i){if(!i.maaser)return i.amount;if(i.maaserMode==='fixed'){return i.amount-(i.maaserFixed||0)}const r=i.maaserRate!=null?i.maaserRate:maaserRate;return i.amount-(i.amount*r/100)}
 // Badge with tooltip
@@ -721,7 +781,7 @@ function refreshAccDDs(){
 function animateCounters(){
   document.querySelectorAll('.stat-value[data-target]').forEach(el=>{
     const target=parseFloat(el.dataset.target);
-    const duration=600;const start=performance.now();
+    const duration=document.body.classList.contains('no-anim')?1:600;const start=performance.now();
     const isNeg=target<0;const abs=Math.abs(target);
     function step(now){
       const t=Math.min((now-start)/duration,1);
@@ -1176,12 +1236,12 @@ function refreshSummary(){
   // Bar chart — 6 months income vs expenses
   const now=new Date();
   const mnNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const cMons=[];for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);cMons.push({label:mnNames[d.getMonth()],month:d.getMonth()+1,year:d.getFullYear()})}
+  const cMons=[];const nM=parseInt(_settings&&_settings.chartMonths)||6;for(let i=nM-1;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);cMons.push({label:mnNames[d.getMonth()],month:d.getMonth()+1,year:d.getFullYear()})}
   const cInc=cMons.map(()=>incomes.reduce((s,inc)=>s+monthlyEq(inc.amount,inc.freq),0));
   const cExp=cMons.map(()=>expenses.reduce((s,exp)=>s+monthlyEq(exp.amount,exp.freq),0));
   const cMax=Math.max(...cInc,...cExp,1);
   const bH=80;
-  const barChart='<div class="bar-chart-wrap"><div style="font-size:0.78rem;font-weight:600;color:var(--fg-dim);margin-bottom:0.4rem">Income vs Expenses — last 6 months</div><div class="bar-chart">'+cMons.map((m,i)=>{const ih=Math.round((cInc[i]/cMax)*bH)||2;const eh=Math.round((cExp[i]/cMax)*bH)||2;return '<div class="bar-group"><div class="bar-pair"><div class="bar" style="height:'+ih+'px;background:var(--green);flex:1" title="Income '+fmt(cInc[i])+'"></div><div class="bar" style="height:'+eh+'px;background:var(--red);flex:1" title="Expenses '+fmt(cExp[i])+'"></div></div><div class="bar-lbl">'+m.label+'</div></div>';}).join('')+'</div><div class="chart-legend"><span><span class="legend-dot" style="background:var(--green)"></span>Income</span><span><span class="legend-dot" style="background:var(--red)"></span>Expenses</span></div></div>';
+  const barChart='<div class="bar-chart-wrap"><div style="font-size:0.78rem;font-weight:600;color:var(--fg-dim);margin-bottom:0.4rem">Income vs Expenses — last '+nM+' months</div><div class="bar-chart">'+cMons.map((m,i)=>{const ih=Math.round((cInc[i]/cMax)*bH)||2;const eh=Math.round((cExp[i]/cMax)*bH)||2;return '<div class="bar-group"><div class="bar-pair"><div class="bar" style="height:'+ih+'px;background:var(--green);flex:1" title="Income '+fmt(cInc[i])+'"></div><div class="bar" style="height:'+eh+'px;background:var(--red);flex:1" title="Expenses '+fmt(cExp[i])+'"></div></div><div class="bar-lbl">'+m.label+'</div></div>';}).join('')+'</div><div class="chart-legend"><span><span class="legend-dot" style="background:var(--green)"></span>Income</span><span><span class="legend-dot" style="background:var(--red)"></span>Expenses</span></div></div>';
   h=barChart+h;
   if(!incomes.length&&!expenses.length) h=sb+emptyState('summary','Add some income and expenses first, then come back here to see your full picture.');
   else if(!incomes.length) h=sb+emptyState('summary','Add some income sources first — the summary needs both sides to be useful.');
@@ -1384,7 +1444,7 @@ renderAccounts(); refreshAccDDs(); renderIncomes(); renderExpenses();
 ['acc-name','inc-name','exp-name','xfer-note'].forEach(id=>{const el=$(id);if(el)setupAc(el)});
 updateTabBadges();updateLastSaved();updateKpis();
 applyAppearance();applyDefaultFreq();
-{const stab=document.querySelector('.tab[data-tab="'+(_settings.startTab||'accounts')+'"]');if(stab&&_settings.startTab&&_settings.startTab!=='accounts')stab.click()}
+{let want=_settings.startTab||'accounts';if(want==='last'){try{want=localStorage.getItem('cfp-lasttab')||'accounts'}catch(e){want='accounts'}}const stab=document.querySelector('.tab[data-tab="'+want+'"]');if(stab&&want!=='accounts')stab.click()}
 var hd=document.getElementById('hdr-date');if(hd)hd.textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
 // Keyboard shortcuts: "/" jumps to the search box, Esc closes settings or clears search
 document.addEventListener('keydown',function(e){
