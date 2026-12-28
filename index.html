@@ -519,10 +519,8 @@
 <div class="backup-bar">
  <div class="inner backup-in">
   <div class="backup-note" style="flex:1"><div style="font-size:0.75rem;color:var(--fg-dim)">Backup covers all data — accounts, income, expenses, transfers, allocations & ma'aser.</div><div id="last-saved" class="last-saved"></div></div>
-  <button class="btn btn-outline btn-sm" onclick="exportData()">⬇ Export</button>
-  <button class="btn btn-outline btn-sm" onclick="backupAsText()" title="Show the backup as text you can copy (use this if downloads are blocked)">📋 As text</button>
-  <button class="btn btn-outline btn-sm" onclick="$('import-file').click()">⬆ Import</button>
-  <button class="btn btn-outline btn-sm" onclick="importFromPaste()" title="Paste a text backup">📥 Paste</button>
+  <button class="btn btn-outline btn-sm" onclick="exportChoose()">⬇ Export</button>
+  <button class="btn btn-outline btn-sm" onclick="importChoose()">⬆ Import</button>
   <button class="btn btn-outline btn-sm" onclick="exportPDF()">📄 Report</button>
   <button class="btn btn-sm btn-danger" onclick="clearAllData()" style="opacity:0.5">🗑 Clear</button>
   <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
@@ -887,7 +885,7 @@ function renderSettingsPage(){
        sRow('Undo stays for','How long the Undo button shows after a delete',sel('set-undosec',s.undoSeconds||5,[['5','5 seconds'],['10','10 seconds'],['20','20 seconds']],130)))],
    ['data','💾','Data',
      card('Your data',`Stored in this browser only: ${accounts.length} account${accounts.length!==1?'s':''}, ${incomes.length} income, ${expenses.length} expense${expenses.length!==1?'s':''}, ${transfers.length} transfer${transfers.length!==1?'s':''}.`,
-       `<div style="display:flex;gap:0.5rem;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="exportData()">⬇ Export backup</button><button class="btn btn-outline btn-sm" onclick="document.getElementById('import-file').click()">⬆ Import backup</button><button class="btn btn-outline btn-sm" onclick="backupAsText()">📋 Backup as text</button><button class="btn btn-outline btn-sm" onclick="importFromPaste()">📥 Import from text</button></div>`)+
+       `<div style="display:flex;gap:0.5rem;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="exportChoose()">⬇ Export backup</button><button class="btn btn-outline btn-sm" onclick="importChoose()">⬆ Import backup</button></div>`)+
      card('Backup reminder','A gentle reminder to press Export. It shows once a day when you open the app.',
        sRow('Remind me to back up','',sel('set-remind',s.backupReminder||'off',[['off','Never'],['weekly','If a week has passed'],['monthly','If a month has passed']],190)))+
      card('Reset','Puts every setting back to how it started. Your accounts, income and expenses are not touched.',
@@ -1509,8 +1507,6 @@ function dlFile(name,content,type){
 function exportData(){
   const data=JSON.stringify({accounts,incomes,expenses,allocations,transfers,maaserRate,maaserDefault,categories:_categories,settings:_settings,exportedAt:new Date().toISOString()},null,2);
   try{localStorage.setItem('cfp-lastexport',String(Date.now()))}catch(e){}
-  let framed=false;try{framed=window.top!==window.self}catch(e){framed=true}
-  if(framed){backupAsText();return}
   dlFile('cashflow-backup-'+new Date().toISOString().slice(0,10)+'.json',data,'application/json');
 }
 function exportPDF(){const pv=_settings.privacy;_settings.privacy=false;try{_exportPDF()}finally{_settings.privacy=pv}}
@@ -1574,6 +1570,26 @@ function importData(event){
   reader.onload=function(e){importFromText(e.target.result)};
   reader.readAsText(file); event.target.value='';
 }
+function choiceModal(title,help,aLabel,aFn,bLabel,bFn){
+  const ov=document.createElement('div');ov.className='modal-overlay';
+  ov.innerHTML='<div class="modal-box" style="max-width:420px"><p style="font-weight:700;margin-bottom:.3rem">'+title+'</p><p style="font-size:.82rem;color:var(--fg-dim);margin:0 0 .8rem">'+help+'</p><div style="display:flex;flex-direction:column;gap:.5rem"><button class="btn btn-primary" id="ch-a">'+aLabel+'</button><button class="btn btn-outline" id="ch-b">'+bLabel+'</button><button class="btn btn-ghost" id="ch-x" style="width:auto">Cancel</button></div></div>';
+  document.body.appendChild(ov);
+  const close=()=>{document.removeEventListener('keydown',onKey,true);ov.remove()};
+  const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}};
+  document.addEventListener('keydown',onKey,true);
+  ov.addEventListener('click',e=>{if(e.target===ov)close()});
+  ov.querySelector('#ch-a').onclick=()=>{close();aFn()};
+  ov.querySelector('#ch-b').onclick=()=>{close();bFn()};
+  ov.querySelector('#ch-x').onclick=close;
+  setTimeout(()=>ov.querySelector('#ch-a').focus(),30);
+}
+function inFrame(){try{return window.top!==window.self}catch(e){return true}}
+function exportChoose(){
+  choiceModal('Export your data','Pick how you want to save a backup.'+(inFrame()?' Files can be blocked on this page, so text is the safer choice here.':''),'📄 Export as a document (file)',exportData,'📋 Export as text (copy and paste)',backupAsText);
+}
+function importChoose(){
+  choiceModal('Import your data','Pick how you want to bring your backup back. This replaces your current data.','📄 Import from a document (file)',()=>$('import-file').click(),'📋 Import from text (paste)',importFromPaste);
+}
 function backupJson(){
   return JSON.stringify({accounts,incomes,expenses,allocations,transfers,maaserRate,maaserDefault,categories:_categories,settings:_settings,exportedAt:new Date().toISOString()});
 }
@@ -1590,7 +1606,7 @@ function showTextModal(title,help,value,okLabel,onOk){
   setTimeout(()=>{ta.focus();if(value)ta.select()},30);
 }
 function backupAsText(){
-  showTextModal('Backup as text','Downloads can be blocked on this page, so here is your backup as text. Copy all of it and save it somewhere safe (a note or an email to yourself). To restore it, press "Paste" (or "Import from text" in Settings) and paste it in.',backupJson(),'Copy text',(ta)=>{
+  showTextModal('Backup as text','Here is your backup as text. Copy all of it and save it somewhere safe (a note or an email to yourself). To restore it, press Import, choose text, and paste it in.',backupJson(),'Copy text',(ta)=>{
     ta.focus();ta.select();let ok=false;
     try{ok=document.execCommand('copy')}catch(e){}
     if(!ok&&navigator.clipboard){navigator.clipboard.writeText(ta.value).then(()=>toast('Copied')).catch(()=>toast('Press Ctrl+C to copy the selected text'));return}
