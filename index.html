@@ -520,7 +520,9 @@
  <div class="inner backup-in">
   <div class="backup-note" style="flex:1"><div style="font-size:0.75rem;color:var(--fg-dim)">Backup covers all data — accounts, income, expenses, transfers, allocations & ma'aser.</div><div id="last-saved" class="last-saved"></div></div>
   <button class="btn btn-outline btn-sm" onclick="exportData()">⬇ Export</button>
+  <button class="btn btn-outline btn-sm" onclick="backupAsText()" title="Show the backup as text you can copy (use this if downloads are blocked)">📋 As text</button>
   <button class="btn btn-outline btn-sm" onclick="$('import-file').click()">⬆ Import</button>
+  <button class="btn btn-outline btn-sm" onclick="importFromPaste()" title="Paste a text backup">📥 Paste</button>
   <button class="btn btn-outline btn-sm" onclick="exportPDF()">📄 Report</button>
   <button class="btn btn-sm btn-danger" onclick="clearAllData()" style="opacity:0.5">🗑 Clear</button>
   <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
@@ -885,7 +887,7 @@ function renderSettingsPage(){
        sRow('Undo stays for','How long the Undo button shows after a delete',sel('set-undosec',s.undoSeconds||5,[['5','5 seconds'],['10','10 seconds'],['20','20 seconds']],130)))],
    ['data','💾','Data',
      card('Your data',`Stored in this browser only: ${accounts.length} account${accounts.length!==1?'s':''}, ${incomes.length} income, ${expenses.length} expense${expenses.length!==1?'s':''}, ${transfers.length} transfer${transfers.length!==1?'s':''}.`,
-       `<div style="display:flex;gap:0.5rem;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="exportData()">⬇ Export backup</button><button class="btn btn-outline btn-sm" onclick="document.getElementById('import-file').click()">⬆ Import backup</button></div>`)+
+       `<div style="display:flex;gap:0.5rem;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="exportData()">⬇ Export backup</button><button class="btn btn-outline btn-sm" onclick="document.getElementById('import-file').click()">⬆ Import backup</button><button class="btn btn-outline btn-sm" onclick="backupAsText()">📋 Backup as text</button><button class="btn btn-outline btn-sm" onclick="importFromPaste()">📥 Import from text</button></div>`)+
      card('Backup reminder','A gentle reminder to press Export. It shows once a day when you open the app.',
        sRow('Remind me to back up','',sel('set-remind',s.backupReminder||'off',[['off','Never'],['weekly','If a week has passed'],['monthly','If a month has passed']],190)))+
      card('Reset','Puts every setting back to how it started. Your accounts, income and expenses are not touched.',
@@ -1546,12 +1548,9 @@ function _exportPDF(){
   html+='</body></html>';
   dlFile('cashflow-report-'+new Date().toISOString().slice(0,10)+'.html',html,'text/html');
 }
-function importData(event){
-  const file=event.target.files[0]; if(!file) return;
-  const reader=new FileReader();
-  reader.onload=function(e){
+function importFromText(text){
     try{
-      const d=JSON.parse(e.target.result);
+      const d=JSON.parse(text);
       if(!d.incomes&&!d.expenses&&!d.accounts){showModal("This file doesn't look like a Cash Flow Planner backup.");return}
       showModal('This will replace all your current data. Are you sure?',()=>{
       const arr=x=>Array.isArray(x)?x:[];
@@ -1565,9 +1564,42 @@ function importData(event){
       save();load();refreshAll();
       showModal('Data imported successfully!');
       },true);
-    }catch(err){showModal("Could not read that file.")}
-  };
+    }catch(err){showModal("Could not read that backup. Make sure you pasted all of it.")}
+}
+function importData(event){
+  const file=event.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){importFromText(e.target.result)};
   reader.readAsText(file); event.target.value='';
+}
+function backupJson(){
+  return JSON.stringify({accounts,incomes,expenses,allocations,transfers,maaserRate,maaserDefault,categories:_categories,settings:_settings,exportedAt:new Date().toISOString()});
+}
+function showTextModal(title,help,value,okLabel,onOk){
+  const ov=document.createElement('div');ov.className='modal-overlay';
+  ov.innerHTML='<div class="modal-box" style="max-width:560px;width:92vw"><p style="font-weight:700;margin-bottom:.3rem">'+title+'</p><p style="font-size:.82rem;color:var(--fg-dim);margin:0 0 .6rem">'+help+'</p><textarea id="txt-modal" spellcheck="false" style="width:100%;height:210px;font-family:monospace;font-size:.72rem;resize:vertical"></textarea><div class="modal-btns"><button class="btn btn-outline btn-sm" id="txt-no">Close</button><button class="btn btn-primary btn-sm" id="txt-ok">'+okLabel+'</button></div></div>';
+  document.body.appendChild(ov);
+  const ta=ov.querySelector('#txt-modal');ta.value=value||'';
+  const close=()=>{document.removeEventListener('keydown',onKey,true);ov.remove()};
+  const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}};
+  document.addEventListener('keydown',onKey,true);
+  ov.querySelector('#txt-no').onclick=close;
+  ov.querySelector('#txt-ok').onclick=()=>onOk(ta,close);
+  setTimeout(()=>{ta.focus();if(value)ta.select()},30);
+}
+function backupAsText(){
+  showTextModal('Backup as text','Copy all of this text and save it somewhere safe (a note or an email to yourself). To restore it, press "Paste" (or "Import from text" in Settings) and paste it in.',backupJson(),'Copy text',(ta)=>{
+    ta.focus();ta.select();let ok=false;
+    try{ok=document.execCommand('copy')}catch(e){}
+    if(!ok&&navigator.clipboard){navigator.clipboard.writeText(ta.value).then(()=>toast('Copied')).catch(()=>toast('Press Ctrl+C to copy the selected text'));return}
+    toast(ok?'Copied':'Press Ctrl+C to copy the selected text');
+  });
+}
+function importFromPaste(){
+  showTextModal('Import from text','Paste your backup text below, then press Import. This replaces your current data.','','Import',(ta,close)=>{
+    const t=ta.value.trim();if(!t){toast('Paste your backup text first');return}
+    close();importFromText(t);
+  });
 }
 
 function clearAllData(){
