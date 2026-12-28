@@ -1510,41 +1510,108 @@ function exportData(){
   dlFile('cashflow-backup-'+new Date().toISOString().slice(0,10)+'.json',data,'application/json');
 }
 function exportPDF(){const pv=_settings.privacy;_settings.privacy=false;try{_exportPDF()}finally{_settings.privacy=pv}}
-function _exportPDF(){
-  const style=`<style>body{font-family:Arial,sans-serif;max-width:700px;margin:0 auto;padding:20px;font-size:13px}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:18px 0 6px;border-bottom:1px solid #ccc;padding-bottom:4px}table{width:100%;border-collapse:collapse;margin-bottom:12px}th,td{text-align:left;padding:4px 8px;border-bottom:1px solid #eee}th{font-size:11px;text-transform:uppercase;color:#666}.right{text-align:right}.green{color:#2b8a3e}.red{color:#c92a2a}.purple{color:#7048e8}.row{display:flex;justify-content:space-between;padding:4px 0}</style>`;
+function reportHtml(){
+  const sym=curSym();
+  const money=n=>fmt(n);
+  const now=new Date();
+  const dateStr=now.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  const ref='CFP-'+now.toISOString().slice(0,10).replace(/-/g,'')+'-'+String(now.getTime()%10000).padStart(4,'0');
+  const name=esc((_settings&&_settings.appName)||'Cash Flow Planner');
   const totInc=incomes.reduce((s,i)=>s+monthlyEq(i.amount,i.freq),0);
   const totM=incomes.reduce((s,i)=>s+maaserAmt(i),0);
   const totExp=expenses.reduce((s,e)=>s+monthlyEq(e.amount,e.freq),0);
-  let html=`<!doctype html><html><head><meta charset="utf-8">${style}</head><body>`;
-  html+=`<h1>Cash Flow Planner</h1><p style="color:#666;font-size:12px">Exported ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</p>`;
-  html+=`<div class="row" style="font-weight:bold"><span>Total Income</span><span class="green">${fmt(totInc)}/mo</span></div>`;
-  html+=`<div class="row" style="font-weight:bold"><span>Ma'aser</span><span class="purple">${fmt(totM)}/mo</span></div>`;
-  html+=`<div class="row" style="font-weight:bold"><span>Total Expenses</span><span class="red">${fmt(totExp)}/mo</span></div>`;
-  html+=`<div class="row" style="font-weight:bold"><span>Net</span><span>${fmt(totInc-totM-totExp)}/mo</span></div>`;
+  const net=totInc-totM-totExp;
+  const freqLabel=f=>({monthly:'Monthly',weekly:'Weekly','one-off':'One-off'})[f]||esc(f);
+  const style=`<style>
+@page{size:A4;margin:9mm}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#1c2733;font-size:12px;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wrap{max-width:780px;margin:0 auto;padding:0}
+.band{background:#0a2540;color:#fff;padding:22px 28px 18px;display:flex;justify-content:space-between;align-items:flex-end}
+.band .brand{font-size:21px;font-weight:700;letter-spacing:.3px}
+.band .brand small{display:block;font-size:10px;font-weight:500;letter-spacing:2px;text-transform:uppercase;opacity:.7;margin-top:2px}
+.band .doc{text-align:right;font-size:11px;letter-spacing:2.5px;text-transform:uppercase;font-weight:600}
+.accent{height:4px;background:linear-gradient(90deg,#0f8b8d,#2dbcb0)}
+.meta{display:flex;gap:0;border:1px solid #d5dde5;border-top:0;margin-bottom:18px}
+.meta>div{flex:1;padding:9px 16px;border-right:1px solid #d5dde5}
+.meta>div:last-child{border-right:0}
+.meta .k{font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:#6b7b8c;margin-bottom:2px}
+.meta .v{font-size:12.5px;font-weight:600}
+.pad{padding:0 4px}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:1.6px;color:#0a2540;margin:16px 0 7px;padding-bottom:5px;border-bottom:2px solid #0a2540}
+.sum{display:flex;gap:10px;margin:6px 0 4px}
+.sum .box{flex:1;border:1px solid #d5dde5;border-radius:4px;padding:10px 12px;background:#f6f9fb}
+.sum .box .k{font-size:9px;text-transform:uppercase;letter-spacing:1.1px;color:#6b7b8c}
+.sum .box .v{font-size:16px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.sum .box.net{background:#0a2540;border-color:#0a2540;color:#fff}.sum .box.net .k{color:#a9bccf}
+table{width:100%;border-collapse:collapse;margin-bottom:4px;font-variant-numeric:tabular-nums}
+th{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#fff;background:#3a526a;text-align:left;padding:6px 8px;font-weight:600}
+td{padding:5px 8px;border-bottom:1px solid #e3e9ee;vertical-align:top}
+tbody tr:nth-child(even) td{background:#f6f9fb}
+.r{text-align:right;white-space:nowrap}
+.cr{color:#0f7a4d}.dr{color:#b42318}.mu{color:#6b7b8c}
+tr.tot td{border-top:2px solid #0a2540;border-bottom:0;font-weight:700;background:#fff!important}
+.note{margin-top:16px;padding-top:10px;border-top:1px solid #d5dde5;font-size:9.5px;color:#6b7b8c;line-height:1.5}
+.foot{display:flex;justify-content:space-between;margin-top:10px;font-size:9.5px;color:#6b7b8c}
+table,tr,.sum{page-break-inside:avoid}
+</style>`;
+  let h=`<!doctype html><html><head><meta charset="utf-8"><title>Statement ${ref}</title>${style}</head><body><div class="wrap">`;
+  h+=`<div class="band"><div class="brand">${name}<small>Personal cash flow</small></div><div class="doc">Statement of<br>monthly cash flow</div></div><div class="accent"></div>`;
+  h+=`<div class="meta"><div><div class="k">Statement date</div><div class="v">${dateStr}</div></div><div><div class="k">Basis</div><div class="v">Monthly equivalent</div></div><div><div class="k">Currency</div><div class="v">${esc(sym)}</div></div><div><div class="k">Reference</div><div class="v">${ref}</div></div></div><div class="pad">`;
+  h+=`<h2>Summary</h2><div class="sum"><div class="box"><div class="k">Money in</div><div class="v cr">${money(totInc)}</div></div><div class="box"><div class="k">Ma'aser set aside</div><div class="v">${money(totM)}</div></div><div class="box"><div class="k">Money out</div><div class="v dr">${money(totExp)}</div></div><div class="box net"><div class="k">Net per month</div><div class="v">${money(net)}</div></div></div>`;
+  if(accounts.length){
+    h+='<h2>Your accounts</h2><table><thead><tr><th>Account</th><th class="r">Income after ma\'aser</th><th class="r">Transfers in</th><th class="r">Transfers out</th><th class="r">Available</th></tr></thead><tbody>';
+    let tA=0;
+    accounts.forEach(a=>{
+      const fi=incomes.filter(i=>i.account===a.name).reduce((s,i)=>s+availAfterM(i),0);
+      const xi=transfers.filter(t=>t.to===a.name).reduce((s,t)=>s+monthlyEq(t.amount,t.freq),0);
+      const xo=transfers.filter(t=>t.from===a.name).reduce((s,t)=>s+monthlyEq(t.amount,t.freq),0);
+      const av=fi+xi-xo;tA+=av;
+      h+=`<tr><td><strong>${esc(a.name)}</strong></td><td class="r">${money(fi)}</td><td class="r cr">${money(xi)}</td><td class="r dr">${money(xo)}</td><td class="r"><strong>${money(av)}</strong></td></tr>`;
+    });
+    h+=`<tr class="tot"><td colspan="4">Total available across accounts</td><td class="r">${money(tA)}</td></tr></tbody></table>`;
+  }
   if(incomes.length){
-    html+='<h2>Income</h2><table><tr><th>Source</th><th>Freq</th><th>Day</th><th>Account</th><th class="right">Amount</th><th class="right">Ma\'aser</th></tr>';
+    h+='<h2>Money in (income)</h2><table><thead><tr><th>Source</th><th>Frequency</th><th>Pay day</th><th>Paid into</th><th class="r">Amount</th><th class="r">Ma\'aser</th></tr></thead><tbody>';
     incomes.forEach(i=>{
       const m=maaserAmt(i);const mode=i.maaserMode||'percent';const iRate=i.maaserRate!=null?i.maaserRate:maaserRate;
-      const mLabel=i.maaser?(mode==='fixed'?fmt(i.maaserFixed||0)+' fixed':iRate+'%'):'off';
-      html+=`<tr><td>${esc(i.name)}</td><td>${i.freq}</td><td>${i.day?ord(i.day):'-'}</td><td>${i.account||'-'}</td><td class="right">${fmt(i.amount)}</td><td class="right purple">${mLabel} (${fmt(m)})</td></tr>`;
+      const ml=i.maaser?(money(m)+' <span class="mu">('+(mode==='fixed'?'fixed':iRate+'%')+')</span>'):'<span class="mu">off</span>';
+      h+=`<tr><td>${esc(i.name)}</td><td>${freqLabel(i.freq)}</td><td>${i.day?ord(i.day):'-'}</td><td>${esc(i.account||'-')}</td><td class="r cr">${money(i.amount)}</td><td class="r">${ml}</td></tr>`;
     });
-    html+='</table>';
+    h+=`<tr class="tot"><td colspan="4">Total income (per month)</td><td class="r cr">${money(totInc)}</td><td class="r">${money(totM)}</td></tr></tbody></table>`;
   }
   if(expenses.length){
-    html+='<h2>Expenses</h2><table><tr><th>Expense</th><th>Freq</th><th>Day</th><th>Account</th><th class="right">Amount</th></tr>';
-    expenses.forEach(e=>html+=`<tr><td>${esc(e.name)}</td><td>${e.freq}</td><td>${e.day?ord(e.day):'-'}</td><td>${e.account||'-'}</td><td class="right">${fmt(e.amount)}</td></tr>`);
-    html+='</table>';
+    h+='<h2>Money out (expenses)</h2><table><thead><tr><th>Payment</th><th>Frequency</th><th>Due day</th><th>Paid from</th><th class="r">Amount</th></tr></thead><tbody>';
+    expenses.forEach(e=>h+=`<tr><td>${esc(e.name)}${e.category?' <span class="mu">· '+esc(e.category)+'</span>':''}</td><td>${freqLabel(e.freq)}</td><td>${e.day?ord(e.day):'-'}</td><td>${esc(e.account||'-')}</td><td class="r dr">${money(e.amount)}</td></tr>`);
+    h+=`<tr class="tot"><td colspan="4">Total expenses (per month)</td><td class="r dr">${money(totExp)}</td></tr></tbody></table>`;
   }
-  if(allocations.length){
-    html+='<h2>Allocations</h2><table><tr><th>From</th><th>To</th><th class="right">Amount</th></tr>';
-    allocations.forEach(a=>{
-      const acc=accounts.find(x=>x.id===a.accountId);const exp=expenses.find(e=>e.id===a.expenseId);
-      if(acc&&exp) html+=`<tr><td>${esc(acc.name)}</td><td>${esc(exp.name)}</td><td class="right">${fmt(a.amount)}</td></tr>`;
-    });
-    html+='</table>';
+  if(transfers.length){
+    h+='<h2>Transfers between accounts</h2><table><thead><tr><th>From</th><th>To</th><th>Frequency</th><th>Reference</th><th class="r">Amount</th></tr></thead><tbody>';
+    transfers.forEach(t=>h+=`<tr><td>${esc(t.from)}</td><td>${esc(t.to)}</td><td>${freqLabel(t.freq)}</td><td>${esc(t.note||'')}</td><td class="r">${money(t.amount)}</td></tr>`);
+    h+='</tbody></table>';
   }
-  html+='</body></html>';
-  dlFile('cashflow-report-'+new Date().toISOString().slice(0,10)+'.html',html,'text/html');
+  const al=allocations.map(a=>{const acc=accounts.find(x=>x.id===a.accountId);const exp=expenses.find(e=>e.id===a.expenseId);return acc&&exp?{acc,exp,a}:null}).filter(Boolean);
+  if(al.length){
+    h+='<h2>Money set aside for payments</h2><table><thead><tr><th>Set aside in</th><th>For payment</th><th class="r">Amount</th></tr></thead><tbody>';
+    al.forEach(x=>h+=`<tr><td>${esc(x.acc.name)}</td><td>${esc(x.exp.name)}</td><td class="r">${money(x.a.amount)}</td></tr>`);
+    h+='</tbody></table>';
+  }
+  h+=`</div><div class="note">This statement was produced by ${name} from the figures you entered. It is a personal planning document, not an official bank statement, and it has not been checked against any bank. Weekly amounts are converted to a monthly equivalent. Keep it somewhere safe.</div><div class="foot"><span>${name} · Statement ${ref}</span><span>Generated ${dateStr}</span></div></div></body></html>`;
+  return h;
+}
+function _exportPDF(){
+  const html=reportHtml();
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(15,23,32,.72);display:flex;flex-direction:column;align-items:center;padding:14px';
+  ov.innerHTML='<div style="width:min(860px,100%);display:flex;gap:.5rem;justify-content:flex-end;margin-bottom:10px"><button class="btn btn-primary btn-sm" id="rp-print">🖨 Print / Save as PDF</button>'+(inFrame()?'':'<button class="btn btn-outline btn-sm" id="rp-save" style="background:#fff">⬇ Save file</button>')+'<button class="btn btn-outline btn-sm" id="rp-close" style="background:#fff">Close</button></div><iframe id="rp-frame" style="width:min(860px,100%);flex:1;border:0;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.4)"></iframe>';
+  document.body.appendChild(ov);
+  const fr=ov.querySelector('#rp-frame');fr.srcdoc=html;
+  const close=()=>{document.removeEventListener('keydown',onKey,true);ov.remove()};
+  const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}};
+  document.addEventListener('keydown',onKey,true);
+  ov.querySelector('#rp-close').onclick=close;
+  ov.querySelector('#rp-print').onclick=()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){toast('Press Ctrl+P to print')}};
+  const sv=ov.querySelector('#rp-save');if(sv)sv.onclick=()=>dlFile('cashflow-statement-'+new Date().toISOString().slice(0,10)+'.html',html,'text/html');
 }
 function importFromText(text){
     try{
