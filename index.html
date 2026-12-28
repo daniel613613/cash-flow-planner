@@ -1509,6 +1509,8 @@ function dlFile(name,content,type){
 function exportData(){
   const data=JSON.stringify({accounts,incomes,expenses,allocations,transfers,maaserRate,maaserDefault,categories:_categories,settings:_settings,exportedAt:new Date().toISOString()},null,2);
   try{localStorage.setItem('cfp-lastexport',String(Date.now()))}catch(e){}
+  let framed=false;try{framed=window.top!==window.self}catch(e){framed=true}
+  if(framed){backupAsText();return}
   dlFile('cashflow-backup-'+new Date().toISOString().slice(0,10)+'.json',data,'application/json');
 }
 function exportPDF(){const pv=_settings.privacy;_settings.privacy=false;try{_exportPDF()}finally{_settings.privacy=pv}}
@@ -1588,7 +1590,7 @@ function showTextModal(title,help,value,okLabel,onOk){
   setTimeout(()=>{ta.focus();if(value)ta.select()},30);
 }
 function backupAsText(){
-  showTextModal('Backup as text','Copy all of this text and save it somewhere safe (a note or an email to yourself). To restore it, press "Paste" (or "Import from text" in Settings) and paste it in.',backupJson(),'Copy text',(ta)=>{
+  showTextModal('Backup as text','Downloads can be blocked on this page, so here is your backup as text. Copy all of it and save it somewhere safe (a note or an email to yourself). To restore it, press "Paste" (or "Import from text" in Settings) and paste it in.',backupJson(),'Copy text',(ta)=>{
     ta.focus();ta.select();let ok=false;
     try{ok=document.execCommand('copy')}catch(e){}
     if(!ok&&navigator.clipboard){navigator.clipboard.writeText(ta.value).then(()=>toast('Copied')).catch(()=>toast('Press Ctrl+C to copy the selected text'));return}
